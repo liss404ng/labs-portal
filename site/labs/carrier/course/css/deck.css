@@ -1,0 +1,796 @@
+/* ============================================================================
+ * 课件版式 · deck.css
+ *
+ * 图纸版式沿用 lab-2d-builder 的五区语言，但配色反过来用实验室那份
+ * 深色控制台令牌（css/deck.css 的 :root）——课件与互动程序要像同一套设备。
+ *
+ * 硬规矩（check.cjs 会查）：
+ *   无图片、无内嵌图片数据、无渐变、无毛玻璃、无 emoji、
+ *   圆角 ≤ 4px、无外链。
+ *   —— 注释里不要写出被禁的 CSS 属性原名，否则自检会把自己拦下来。
+ * ========================================================================== */
+
+:root {
+  --bg: #0a0f13;
+  --panel: #151d23;
+  --panel-2: #1b252c;
+  --panel-3: #22303a;
+  --line: #2f4048;
+  --line-2: #43585f;
+  --ink: #eef4f6;
+  --ink-2: #c3d0d6;
+  --ink-3: #93a5ad;
+  --amber: #e9b64f;
+  --amber-2: #f6cd77;
+  --green: #85c98d;
+  --red: #e5715a;
+  --blue: #7cb6d2;
+  --sea: #081318;
+  --deck: #263238;
+
+  --mono: "Cascadia Mono", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+  --ui: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+
+  --pad-x: 56px;
+  --pad-y: 34px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink-2);
+  font-family: var(--ui);
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------------- 舞台 */
+#stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .26s ease;
+}
+
+.slide.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* 内嵌图框：四边 1px 内缩，像一张钉在墙上的图 */
+.sheet {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad-y) var(--pad-x) 10px;
+  position: relative;
+}
+
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 12px 18px;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ 标题栏 */
+.tb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 28px;
+  flex: 0 0 auto;
+  margin-bottom: 20px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .06em;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+
+.tb-l { flex: 0 0 auto; color: var(--amber); letter-spacing: .1em; }
+.tb-c { flex: 1 1 auto; text-align: center; color: var(--ink-3); }
+.tb-r { flex: 0 0 auto; color: var(--ink-3); }
+
+.tb .dot {
+  width: 7px;
+  height: 7px;
+  background: var(--amber);
+  flex: 0 0 auto;
+}
+
+/* ---------------------------------------------------------------- 正文 */
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: hidden;
+}
+
+.body.center { justify-content: center; }
+
+h1 {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1.16;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: .01em;
+}
+
+h2 {
+  margin: 0 0 6px;
+  font-size: 30px;
+  line-height: 1.22;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+p {
+  margin: 0;
+  font-size: 18px;
+  color: var(--ink-2);
+}
+
+.lead {
+  font-size: 21px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  max-width: 30em;
+}
+
+.kicker {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: .18em;
+  color: var(--amber);
+  text-transform: uppercase;
+}
+
+.q {
+  font-size: 26px;
+  line-height: 1.4;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.muted { color: var(--ink-3); }
+.hl { color: var(--amber-2); font-weight: 700; }
+.mono { font-family: var(--mono); }
+
+/* 两栏：左文字右图 / 左右对照 */
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 26px;
+  flex: 1 1 auto;
+  min-height: 0;
+  /* 拉伸：面板本身要一直延伸到页底。内容空着的部分留在边框里，
+     看起来是「一块待填的工作区」；留在边框外就是「这页没做完」。 */
+  align-items: stretch;
+}
+
+/* 两栏里的互动组件吃满剩余高度 */
+.spread > .col > .w { flex: 1 1 auto; }
+
+.spread > .col > .note { flex: 0 0 auto; }
+
+.spread.wide-right { grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr); }
+.spread.wide-left { grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr); }
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------ 卡片 */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-2);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card.key { border-left-color: var(--amber); }
+.card.ok { border-left-color: var(--green); }
+.card.bad { border-left-color: var(--red); }
+
+.card-h {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .12em;
+  color: var(--ink-3);
+}
+
+.card-h b {
+  font-family: var(--ui);
+  font-size: 17px;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------- 顺序 / 步骤条 */
+.seq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+  margin: 4px 0;
+}
+
+.seq .s {
+  font-family: var(--mono);
+  font-size: 15px;
+  padding: 8px 13px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  color: var(--ink);
+}
+
+.seq .s em {
+  font-style: normal;
+  color: var(--amber);
+  margin-right: 7px;
+  font-size: 12px;
+}
+
+.seq .ar {
+  width: 22px;
+  text-align: center;
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+.seq.tight .s { padding: 6px 10px; font-size: 14px; }
+
+/* 排序题的「已排出来的一行」是个工作区：吃掉面板剩下的高度，
+   排满四步也不会把面板撑开；空着时是一块有边界的待填区，
+   而不是页面下半截忽然断掉 */
+.sort-out-box {
+  flex: 1 1 auto;
+  align-content: flex-start;
+  min-height: 90px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  background: rgba(8, 14, 18, .45);
+  overflow: auto;
+}
+
+/* 分支题的逐条检查单 */
+.gate-scan {
+  flex: 1 1 auto;
+  min-height: 110px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  background: rgba(8, 14, 18, .45);
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-3);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.scan-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 8px;
+  border-left: 2px solid var(--line-2);
+  background: var(--panel-2);
+  color: var(--ink-2);
+}
+
+.scan-row b { font-weight: 400; color: var(--ink-3); flex: 0 0 56px; }
+.scan-row span { flex: 1 1 auto; }
+.scan-row em { font-style: normal; color: var(--ink-3); }
+
+.scan-row.stuck { border-left-color: var(--red); }
+.scan-row.stuck em { color: var(--red); }
+.scan-row.skipped { border-left-color: var(--line); opacity: .55; }
+.scan-row.skipped em { color: var(--ink-3); }
+
+/* ------------------------------------------------------- 三结构对照 */
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  /* 三张卡吃掉标题以下的剩余高度：只有三行字时若都挤在顶部，
+     下半页是整块黑；拉高后内容在卡内居中，留白变成设计而不是没做完 */
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.struct {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--line-2);
+  padding: 14px 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* 卡片被拉高后，四层内容（标题 / 说明 / 结构图 / 注解）沿高度摊开，
+     比挤在卡片顶部好看：留白变成层次，而不是一块空底 */
+  justify-content: space-between;
+}
+
+.struct.seq-s { border-top-color: var(--blue); }
+.struct.if-s { border-top-color: var(--amber); }
+.struct.loop-s { border-top-color: var(--green); }
+
+.struct h3 { font-size: 19px; }
+.struct p { font-size: 15px; line-height: 1.55; }
+.struct .tiny { font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); }
+
+/* 结构图：小方块 + 箭头 */
+.dia {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+  flex-wrap: wrap;
+}
+
+.dia i {
+  font-style: normal;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  padding: 4px 8px;
+}
+
+.dia i.y { border-color: var(--green); color: var(--green); }
+.dia i.n { border-color: var(--red); color: var(--red); }
+.dia i.d { border-color: var(--amber); color: var(--amber); }
+.dia u { text-decoration: none; color: var(--ink-3); }
+
+/* ------------------------------------------------------------ 表格 */
+table.t {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+table.t th,
+table.t td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+table.t th {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .1em;
+  color: var(--ink-3);
+  font-weight: 400;
+  border-bottom-color: var(--line-2);
+}
+
+table.t td b { color: var(--ink); }
+table.t td.num { font-family: var(--mono); color: var(--amber-2); white-space: nowrap; }
+
+/* ------------------------------------------------------------ 提示条 */
+.note {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--amber);
+  background: var(--panel);
+  padding: 12px 15px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+
+.note b { color: var(--ink); }
+
+.note .n-k {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .12em;
+  color: var(--amber);
+  flex: 0 0 auto;
+  padding-top: 3px;
+}
+
+/* ------------------------------------------------------ 组件外框 .w */
+.w {
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 空组件占位时不要撑成一整块黑 */
+.w:empty { display: none; }
+
+.w-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .08em;
+  color: var(--ink-3);
+}
+
+.w-head b {
+  font-family: var(--ui);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.w-head .grow { flex: 1 1 auto; }
+
+.w-body {
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.w-foot {
+  border-top: 1px solid var(--line);
+  padding: 9px 13px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-2);
+  background: var(--panel-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: baseline;
+}
+
+.w-foot b { color: var(--amber-2); font-size: 16px; }
+.w-foot .cut { color: var(--ink-3); }
+
+/* 滑杆行 */
+.w-lab {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) 74px;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+.w-lab b {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--amber-2);
+  text-align: right;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--panel-3);
+  border: 1px solid var(--line-2);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 18px;
+  margin-top: -8px;
+  background: var(--amber);
+  border: 1px solid var(--amber-2);
+  border-radius: 2px;
+}
+
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  background: var(--panel-3);
+  border: 1px solid var(--line-2);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--amber);
+  border: 1px solid var(--amber-2);
+}
+
+/* 按钮 */
+.btn {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: .06em;
+  padding: 7px 13px;
+  background: var(--panel-2);
+  color: var(--ink-2);
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.btn:hover { border-color: var(--amber); color: var(--ink); }
+.btn.on { background: var(--amber); border-color: var(--amber-2); color: #14100a; }
+.btn.good { background: var(--green); border-color: var(--green); color: #0c1410; }
+.btn.bad { background: var(--red); border-color: var(--red); color: #180d0a; }
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 画布容器：默认固定高度，别让 flex 把它压扁 */
+.cv-wrap {
+  position: relative;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: var(--sea);
+}
+
+/* 流程图容器吃掉组件里的剩余高度：画布里的七个框按容器高度均分，
+   容器多高框就多高，不会在面板里留一条空带 */
+#flow-wrap {
+  flex: 1 1 auto;
+  min-height: 260px;
+}
+
+.cv-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 对比记录表 */
+.wr-empty {
+  font-size: 13px;
+  color: var(--ink-3);
+  font-family: var(--mono);
+  padding: 6px 0;
+}
+
+.wr-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+.wr-row.wr-h { color: var(--ink-3); font-size: 12px; letter-spacing: .08em; }
+.wr-row b { color: var(--amber); }
+
+/* 判定组件的选项按钮 */
+.judge-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  padding: 11px 13px;
+}
+
+.judge-item .code {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.judge-item .why {
+  font-size: 14px;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+.judge-item .why[hidden] { display: none; }
+
+.judge-item.done-ok { border-color: var(--green); }
+.judge-item.done-bad { border-color: var(--red); }
+
+/* 版本角标：钉在左下角，和右上角的课时标签对称，不抢阅读。
+   弱一级的灰、等宽字，像图纸角上的图号。 */
+.ver-tag {
+  position: fixed;
+  left: 26px;
+  bottom: 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  color: var(--ink-3);
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  padding: 2px 7px;
+  z-index: 30;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ 页脚 HUD */
+.lesson-tag {
+  position: fixed;
+  left: 26px;
+  top: 14px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: .1em;
+  color: var(--ink-3);
+  z-index: 30;
+  pointer-events: none;
+}
+
+.progress {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--panel-3);
+  z-index: 40;
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--amber);
+}
+
+.hud {
+  position: fixed;
+  right: 22px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 40;
+}
+
+.hud button {
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 6px 12px;
+  background: var(--panel);
+  color: var(--ink-2);
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.hud button:hover { border-color: var(--amber); color: var(--ink); }
+
+#pagenum {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-3);
+  min-width: 70px;
+  text-align: center;
+}
+
+/* 右下角入场按钮 */
+.gate {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 16px;
+  padding: 13px 22px;
+  background: var(--amber);
+  color: #14100a;
+  border: 1px solid var(--amber-2);
+  border-radius: 2px;
+  text-decoration: none;
+}
+
+.gate:hover { background: var(--amber-2); }
+
+/* ------------------------------------------------------------ 入场动画 */
+body.js .slide .anim {
+  opacity: 0;
+  transform: translateY(9px);
+  transition: opacity .34s ease, transform .34s ease;
+}
+
+body.js .slide.active .anim {
+  opacity: 1;
+  transform: none;
+}
+
+/* ------------------------------------------------------------ 窄屏 */
+@media (max-width: 1180px) {
+  :root { --pad-x: 34px; --pad-y: 24px; }
+  h1 { font-size: 34px; }
+  h2 { font-size: 25px; }
+  p, .lead { font-size: 16px; }
+  .q { font-size: 22px; }
+  .spread { gap: 18px; }
+  .seq .s { font-size: 14px; padding: 7px 10px; }
+  .struct p { font-size: 14px; }
+}
+
+@media (max-width: 900px) {
+  :root { --pad-x: 22px; --pad-y: 18px; }
+  h1 { font-size: 28px; }
+  h2 { font-size: 22px; }
+  .spread { grid-template-columns: minmax(0, 1fr); }
+  .three { grid-template-columns: minmax(0, 1fr); }
+  .body { overflow-y: auto; }
+  .tb-c { display: none; }
+  #pagenum { min-width: 58px; font-size: 12px; }
+}
+
+/* ------------------------------------------------------------ 打印 */
+@page { size: A4 landscape; margin: 0; }
+
+@media print {
+  html, body { background: #fff; color: #111; }
+  #stage { position: static; overflow: visible; }
+  .slide {
+    position: relative;
+    opacity: 1;
+    visibility: visible;
+    page-break-after: always;
+    break-after: page;
+    height: 100vh;
+  }
+  .progress, .hud, .lesson-tag, .ver-tag { display: none; }
+  body.js .slide .anim { opacity: 1; transform: none; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

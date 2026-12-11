@@ -1,0 +1,2663 @@
+@charset "utf-8";
+/* =============================================================================
+ * robot-lab / css/style.css
+ * 轮式机器人自主避障互动实验室 —— 视觉样式层（全部样式集中在这个文件）
+ *
+ * 视觉方向：**冷战电子屏 / Cold-War Console**
+ *   暗磷光底 + 发丝扫描线 + 等宽读数 + 内凹屏幕边。没有渐变、没有发光、
+ *   没有毛玻璃、没有圆角 —— 一切边界都是一根 1px 的磷光线，
+ *   像一台 1960 年代的弹道计算终端，而不是一个游戏界面。
+ *
+ * 四条不能破的约束：
+ *   1. **对比度刻意压低**（老师的要求）：正文不是纯白而是灰绿 #93a08d，
+ *      强调不靠换色而靠"点亮/熄灭"。远看是一片均匀的暗绿，
+ *      长时间盯屏不刺眼。
+ *   2. 颜色只用于语义（good / warn / bad），且必须是"指示灯"级别的低饱和色，
+ *      不是霓虹。界面主体只有一档磷光绿。
+ *   3. 圆角统一 0；投影一律不用，改用 1px 暗内边表示"屏幕凹进去"。
+ *   4. 标签与数字一律等宽、大写、加字距；正文用无衬线，字号保持可读。
+ *
+ * 约束：不使用 @import、外部字体、外部图片、CDN；图标一律 Unicode 或 CSS 绘制。
+ * 结构对齐 app/index.html 与 js/ui.js 实际生成的 DOM。
+ * ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+ * 0. 设计令牌（全部颜色/尺寸集中在这里，改这里就能换主题）
+ * -------------------------------------------------------------------------- */
+:root {
+  /* 屏幕底：冷战时那种压得很暗、微微泛绿的磷光屏。
+   * 关键约束来自老师的原话「颜色对比度不用太大」——
+   * 所以这里的文字不是纯白、强调色不是亮绿，
+   * 一切都在 30%~60% 的中间调里，长时间看不刺眼。 */
+  --c-bg: #1d2718;
+  --c-panel: #202a1d;
+  --c-panel-solid: #232e20;
+  --c-inset: rgba(184, 198, 174, .07);
+  --c-inset-hover: rgba(184, 198, 174, .13);
+
+  /* 磷光线三档：面板边 / 分区边 / 需要看清的边 */
+  --c-line: rgba(184, 198, 174, .22);
+  --c-line-2: rgba(184, 198, 174, .34);
+  --c-line-3: rgba(184, 198, 174, .52);
+  --c-grid: rgba(184, 198, 174, .07);
+
+  /* 强调色 = 磷光本身。这套风格里没有"品牌色"，
+   * 强调只体现在"这块被点亮了"，不体现在换一种颜色。 */
+  --c-accent: #bcc9b2;
+  --c-accent-d: #98a58f;
+
+  /* 语义色：像面板上的三只小指示灯，饱和度一律压低 */
+  --c-good: #96b486;
+  --c-warn: #c0ab7c;
+  --c-bad: #b98a7f;
+
+  /* 文本三档 */
+  --c-text: #c8d4bd;
+  --c-text-2: #dfe9d5;
+  --c-dim: #9dab94;
+
+  /* 尺寸 */
+  --topbar-h: 56px;
+  /* 顶部模块装配条的高度。这个初值只是个保守占位，真正的值由
+   * main.js 的 App._syncModbarH() 量出实际像素后回写到根节点上 ——
+   * 因为按钮会随窗口宽度换行，任何写死的值在窄屏上都会漏。 */
+  --modbar-h: 50px;
+  --left-w: 288px;
+  --right-w: 344px;
+  --log-h: 34px;
+  --gap: 12px;
+  --r-card: 0px;
+  --r-sm: 0px;
+  --r-xs: 0px;
+
+  /* 字体：标签与数字用等宽（像仪器读数），正文用无衬线保证中文可读 */
+  --font: "Segoe UI", "Helvetica Neue", Arial, "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+
+  /* 阴影：不用投影，用"屏幕内凹"的一道暗边 */
+  --shadow-card: none;
+  --shadow-float: 0 0 0 1px rgba(0, 0, 0, .55);
+  --blur: none;
+
+  /* 磷光屏特有的两个量：扫描线间距与玻璃反光强度。
+   * 放在令牌里是为了让"画质=低"时能一并关掉（见 --crt-scan）。 */
+  --crt-scan: 3px;
+  --crt-alpha: .14;
+}
+
+/* -----------------------------------------------------------------------------
+ * 1. 基础重置
+ * -------------------------------------------------------------------------- */
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  /* 画布上拖拽视角时不要误选文字 */
+  user-select: none;
+}
+
+/* 需要能选中/复制的区域 */
+#log, .help-card, code, pre { user-select: text; }
+
+h1, h2, h3, h4 { margin: 0; font-weight: 600; line-height: 1.3; }
+p { margin: 0; }
+ol, ul { margin: 0; padding: 0; list-style: none; }
+
+/* 数字统一等宽，数值跳动时不会左右抖 */
+.num, .mono,
+#hud-fps, .tel-v, .param-val, .log-ts, .mod-mass, #train-status, .step-num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* #app 是整页容器：画布铺满，其余元素浮在上层。
+ * 制图风格不要任何渐变背景 —— 一层灰纸，最多加一道极淡的横向基准线网格。 */
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--c-bg);
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 23px,
+    var(--c-grid) 23px 24px
+  );
+}
+
+/* -----------------------------------------------------------------------------
+ * 2. 3D 画布 + 视角标签
+ * -------------------------------------------------------------------------- */
+/* 2D 版的画布要**让出**左右两块面板的位置。
+ * 3D 版是 inset:0 铺满整个窗口，面板浮在上面 —— 那在透视场景里没问题，
+ * 但俯视图被面板压住就等于"地图被裁掉两条边"，学生看不到全景。
+ * 所以这里用四边定位把它夹在中间当"舞台"。 */
+#scene {
+  position: absolute;
+  top: calc(var(--topbar-h) + var(--modbar-h));
+  left: calc(var(--left-w) + var(--gap) * 2);
+  /* canvas 是 replaced element：只给 left/right 不管用，
+   * 它会退回 width 属性的固有尺寸（300×150）。
+   * 必须把宽高也显式算出来。 */
+  width: calc(100% - var(--left-w) - var(--right-w) - var(--gap) * 4);
+  height: calc(100% - var(--topbar-h) - var(--modbar-h) - var(--log-h) - var(--gap) * 2);
+  display: block;
+  z-index: 0;
+  outline: none;
+  background: #b4b4b0;
+  border: 1px solid var(--c-line-3);
+  border-radius: 0;
+  /* 制图板式：画布外再套一道偏移 3px 的发丝双线 */
+  box-shadow: 0 0 0 3px var(--c-bg), 0 0 0 4px var(--c-line);
+  /* 让拖拽不产生原生手势干扰 */
+  touch-action: none;
+}
+
+/* 视角标签：画布底部居中的小标签（等宽大写，去掉胶囊与发光） */
+#view-label {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(var(--gap) + var(--log-h) + 10px);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 2px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--c-text-2);
+  background: var(--c-panel);
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#view-label::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 0;
+  background: var(--c-text);
+  box-shadow: none;
+}
+
+/* -----------------------------------------------------------------------------
+ * 3. 顶栏（固定 56px）
+ * -------------------------------------------------------------------------- */
+#topbar {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  background: var(--c-panel);
+  border-bottom: 1px solid var(--c-line-3);
+}
+
+/* 品牌区 */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  margin-right: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: var(--c-text);
+  white-space: nowrap;
+}
+
+/* 品牌图标：一个实心方点，制图风格的"图钉" */
+.brand-mark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 0;
+  line-height: 1;
+  color: var(--c-panel);
+  border-radius: 0;
+  background: var(--c-text);
+  box-shadow: none;
+}
+
+.brand-mark::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  background: var(--c-panel);
+}
+
+.brand-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 2D 标签：等宽大写脚注 */
+.brand-tag {
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: .14em;
+  padding: 1px 5px;
+  margin-left: 6px;
+  color: var(--c-text-2);
+  border: 1px solid var(--c-line-2);
+  vertical-align: 1px;
+}
+
+/* 顶栏分组 */
+.tb-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tb-right {
+  margin-left: auto;
+}
+
+/* 分组之间一条竖线（用相邻选择器，不额外加 DOM） */
+.tb-group + .tb-group::before {
+  content: '';
+  width: 1px;
+  height: 22px;
+  margin-right: 2px;
+  background: var(--c-line);
+}
+
+/* 顶栏小标签（关卡 / 控制）：等宽大写 */
+.tb-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--c-dim);
+  white-space: nowrap;
+  cursor: default;
+}
+
+/* FPS 指示器 */
+#hud-fps {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 82px;
+  padding: 4px 9px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  color: var(--c-text-2);
+  background: transparent;
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+#hud-fps::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 0;
+  background: var(--c-text-2);
+  box-shadow: none;
+}
+
+/* -----------------------------------------------------------------------------
+ * 4. 按钮
+ *
+ * 制图风格里按钮就是"带框的字"，不是有体积的块：
+ *   普通 = 透明底 + 发丝边框；悬停 = 极淡的墨色底；主按钮 = 实心墨块。
+ * 唯一保留的"物理感"是按下时 1px 的下沉。
+ * -------------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--c-text);
+  background: transparent;
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .14s ease, border-color .14s ease, color .14s ease;
+}
+
+.btn:hover {
+  background: var(--c-inset);
+  border-color: var(--c-line-3);
+}
+
+.btn:active { transform: translateY(1px); }
+
+.btn:focus-visible {
+  outline: 1px solid var(--c-text);
+  outline-offset: 2px;
+}
+
+.btn:disabled,
+.btn[disabled] {
+  opacity: .34;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* 主按钮：实心墨块 */
+.btn-primary {
+  color: var(--c-panel);
+  font-weight: 600;
+  background: var(--c-text);
+  border-color: var(--c-text);
+}
+
+.btn-primary:hover {
+  color: var(--c-panel);
+  background: var(--c-accent-d);
+  border-color: var(--c-accent-d);
+}
+
+/* 运行中（ui.js 给 #btn-run 加 is-running）：变成"描边空心"，
+ * 用"实心↔空心"这对反差代替原来的蓝→琥珀换色 */
+#btn-run.is-running,
+.btn-primary.is-running {
+  color: var(--c-text);
+  background: transparent;
+  border-color: var(--c-text);
+}
+
+#btn-run.is-running:hover,
+.btn-primary.is-running:hover {
+  color: var(--c-panel);
+  background: var(--c-text);
+}
+
+/* 幽灵按钮（顶栏的 ? ） */
+.btn-ghost {
+  color: var(--c-text-2);
+  background: transparent;
+  border-color: var(--c-line-2);
+}
+
+.btn-ghost:hover {
+  color: var(--c-text);
+  background: var(--c-inset);
+  border-color: var(--c-line-3);
+}
+
+/* 迷你按钮（面板标题里的 − / +） */
+.btn-mini {
+  height: 18px;
+  width: 18px;
+  padding: 0;
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--c-text-2);
+  background: transparent;
+  border: 1px solid var(--c-line);
+  border-radius: 0;
+}
+
+.btn-mini:hover {
+  color: var(--c-text);
+  background: var(--c-inset);
+  border-color: var(--c-line-3);
+}
+
+/* 小号按钮 */
+.btn-sm {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  border-radius: 0;
+}
+
+/* 手动按钮/顶栏图标按钮：方形，和制图的注记框一致 */
+#btn-help {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 0;
+}
+
+/* -----------------------------------------------------------------------------
+ * 5. 下拉框（自定义箭头，纯 CSS 绘制）
+ * -------------------------------------------------------------------------- */
+.sel {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  height: 32px;
+  max-width: 100%;
+  padding: 0 28px 0 10px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--c-text);
+  background-color: transparent;
+  /* 两个 45° 渐变拼成一个 V 形箭头 —— 这里唯一允许的渐变用法：
+   * 它不是装饰，是在画一根线 */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--c-text-2) 50%),
+    linear-gradient(135deg, var(--c-text-2) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) calc(50% + 1px),
+    calc(100% - 10px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+  cursor: pointer;
+  outline: none;
+  text-overflow: ellipsis;
+  transition: background-color .14s ease, border-color .14s ease;
+}
+
+.sel:hover {
+  background-color: var(--c-inset);
+  border-color: var(--c-line-3);
+}
+
+.sel:focus,
+.sel:focus-visible {
+  border-color: var(--c-text);
+  outline: 1px solid var(--c-text);
+  outline-offset: 1px;
+}
+
+.sel option {
+  background: var(--c-panel);
+  color: var(--c-text);
+}
+
+.sel option:checked {
+  background: var(--c-text);
+  color: var(--c-panel);
+}
+
+/* 顶栏两个下拉的宽度 */
+#sel-level { min-width: 116px; }
+#sel-brain { min-width: 138px; }
+
+/* 小号下拉（训练轮数） */
+.sel-sm {
+  height: 28px;
+  padding: 0 24px 0 9px;
+  font-size: 12.5px;
+  border-radius: 0;
+  background-position:
+    calc(100% - 13px) calc(50% + 1px),
+    calc(100% - 8px) calc(50% + 1px);
+}
+
+/* -----------------------------------------------------------------------------
+ * 6. 复选框（.chk）
+ * -------------------------------------------------------------------------- */
+.chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--c-text-2);
+  white-space: nowrap;
+  cursor: pointer;
+  padding: 3px 8px 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  transition: background-color .14s ease, border-color .14s ease, color .14s ease;
+}
+
+.chk:hover {
+  color: var(--c-text);
+  background: var(--c-inset);
+  border-color: var(--c-line);
+}
+
+.chk input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--c-text);
+  cursor: pointer;
+}
+
+/* 勾选后：整块标签加框（不再用彩色底） */
+.chk:has(input:checked) {
+  color: var(--c-text);
+  background: transparent;
+  border-color: var(--c-line-2);
+}
+
+/* -----------------------------------------------------------------------------
+ * 7. 左右浮动栏（不再有玻璃/毛玻璃，只是两块"贴在纸上的纸"）
+ * -------------------------------------------------------------------------- */
+#left, #right {
+  position: fixed;
+  z-index: 20;
+  top: calc(var(--topbar-h) + var(--modbar-h) + var(--gap));
+  bottom: calc(var(--gap) + var(--log-h) + 10px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(18, 18, 14, .30) transparent;
+  overscroll-behavior: contain;
+}
+
+#left { left: var(--gap); width: var(--left-w); }
+#right { right: var(--gap); width: var(--right-w); }
+
+#left::-webkit-scrollbar,
+#right::-webkit-scrollbar { width: 6px; }
+
+#left::-webkit-scrollbar-thumb,
+#right::-webkit-scrollbar-thumb {
+  background: rgba(18, 18, 14, .30);
+  border-radius: 0;
+}
+
+#left::-webkit-scrollbar-thumb:hover,
+#right::-webkit-scrollbar-thumb:hover { background: rgba(18, 18, 14, .48); }
+
+#left::-webkit-scrollbar-track,
+#right::-webkit-scrollbar-track { background: transparent; }
+
+/* ---- 面板卡片本体 ---- */
+.panel {
+  position: relative;
+  flex: none;
+  /* 左右 8px：右栏 320 - 2(#right 内边距) - 16(本面板内边距) - 2(边框) = 300，
+     正好等于 ui.js 给 #qmap / #curve 设的 inline 300px 宽度，不会横向溢出 */
+  padding: 12px 10px 11px;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+}
+
+/* 面板右上角一个"图号"角标：制图图纸的惯例（PLATE 01 之类）。
+ * 用 CSS 生成、不占 DOM，也不随面板折叠消失。 */
+.panel::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  border-left: 1px solid var(--c-line-2);
+  border-bottom: 1px solid var(--c-line-2);
+  background: transparent;
+  pointer-events: none;
+}
+
+/* 面板标题：等宽大写 + 全宽分隔线 */
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--c-text);
+  border-bottom: 1px solid var(--c-line-3);
+}
+
+/* 标题前的短横：从"发光竖条"改成 6px 的一根实线 */
+.panel-title::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 1px;
+  border-radius: 0;
+  background: var(--c-text);
+  box-shadow: none;
+}
+
+/* 标题里的图标：emoji 在这套风格里格格不入，压成灰度小字 */
+.panel-title .ico {
+  flex: none;
+  font-size: 12px;
+  line-height: 1;
+  opacity: 1;
+  filter: grayscale(1) contrast(.9);
+  order: 2;
+}
+
+/* 标题文字提到最前，图标退成注记 */
+.panel-title > span:not(.ico) { order: 1; }
+.panel-title .btn-mini { order: 3; }
+
+/* ---- 折叠态：#btn-*-fold 会 toggle .folded ---- */
+.panel.folded > *:not(.panel-title) { display: none; }
+.panel.folded { padding-bottom: 9px; }
+.panel.folded .panel-title { margin-bottom: 0; border-bottom-color: transparent; }
+
+/* -----------------------------------------------------------------------------
+ * 8. 左栏 · 任务简报（Briefing）
+ * -------------------------------------------------------------------------- */
+/* 抬头：一行等宽小字 + 一个大号关卡序号。
+ * 目的是让左栏第一眼看过去像"一张发下来的任务单"，而不是一列控件。 */
+.brief-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -2px 0 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--c-line-3);
+}
+
+.brief-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: .20em;
+  text-transform: uppercase;
+  color: var(--c-dim);
+  white-space: nowrap;
+}
+
+.brief-no {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.03em;
+  color: var(--c-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 元信息：2×2 细线格（难度 / 预计 / 距离 / 障碍数） */
+.brief-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 0 0 9px;
+  background: var(--c-line);
+  border: 1px solid var(--c-line);
+}
+
+.bm {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 7px 6px;
+  background: var(--c-panel);
+}
+
+.bm-k {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--c-dim);
+  white-space: nowrap;
+}
+
+.bm-v {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 地形图例（v2.3，只有"地形实验室"那一关会出现）
+ * 一行一块地：色标 + 名字 + 影响。放在场景描述之上，
+ * 让学生先知道"这块地会拿我怎么样"，再决定换什么轮组。 */
+.brief-terrain {
+  margin: 0 0 9px;
+  padding: 7px 8px 6px;
+  border: 1px solid var(--c-line-2);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.brief-terrain[hidden] { display: none !important; }
+
+.bt-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--c-dim);
+  margin-bottom: 4px;
+}
+
+.bt-row {
+  display: grid;
+  grid-template-columns: 9px 46px 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 0;
+}
+
+.bt-sw {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid var(--c-line-3);
+}
+
+.bt-name {
+  font-size: 12.5px;
+  color: var(--c-text-2);
+  white-space: nowrap;
+}
+
+.bt-val {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--c-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 场景描述：比步骤浅一档，像简报里的"情况说明" */
+.brief-desc {
+  margin: 0 0 10px;
+  padding-left: 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--c-text-2);
+  border-left: 2px solid var(--c-line-3);
+}
+
+/* 结尾的目标提示：底部一条虚线脚注 */
+.brief-hint {
+  margin-top: 10px;
+  padding-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-dim);
+  border-top: 1px dashed var(--c-line);
+}
+
+.brief-hint:empty { display: none; }
+
+/* 编辑模式下左栏只留抬头与元信息（步骤会挡住编辑器面板） */
+#left.editing .brief-desc,
+#left.editing #task-steps,
+#left.editing #task-teach,
+#left.editing #task-quiz,
+#left.editing .brief-hint,
+#left.editing .task-sub {
+  display: none;
+}
+
+#task-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--c-text);
+  letter-spacing: -.01em;
+}
+
+/* 副标题：等宽小字，像图纸上的项目名 */
+.task-sub {
+  margin: 0 0 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  letter-spacing: .04em;
+  color: var(--c-dim);
+}
+
+/* ---- 操作步骤列表 ---- */
+.task-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14.5px;
+  color: var(--c-text-2);
+}
+
+.task-step {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--c-line);
+}
+
+.task-step:last-child { border-bottom: none; padding-bottom: 1px; }
+
+/* 步骤序号：不是圆章，是图纸上的编号小框（01 02 03） */
+.step-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: .02em;
+  color: var(--c-text);
+  background: transparent;
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+}
+
+.step-body { min-width: 0; }
+
+.step-text { line-height: 1.5; }
+
+/* 步骤里的"提示"行 */
+.step-hint {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-dim);
+}
+
+/* 提示前缀：一根引导线，不用 emoji */
+.step-hint::before {
+  content: '→ ';
+  font-family: var(--mono);
+  font-size: 12px;
+  opacity: .8;
+}
+
+/* ---- 知识点 ---- */
+.task-teach {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--c-text-2);
+}
+
+.task-teach:empty,
+.task-quiz:empty { display: none; }
+
+/* 小节标题（知识点 / 想一想）：等宽大写，像图纸的分栏标注 */
+.teach-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--c-dim);
+}
+
+.teach-title::before {
+  content: '';
+  width: 12px;
+  height: 1px;
+  border-radius: 0;
+  background: var(--c-line-3);
+}
+
+/* 知识点正文：一块"贴在图纸上的便条" —— 只有一条左侧实线，不用彩底 */
+.teach-text {
+  padding: 8px 10px;
+  font-size: 14.5px;
+  line-height: 1.58;
+  color: var(--c-text-2);
+  background: var(--c-inset);
+  border: 1px solid var(--c-line);
+  border-left: 2px solid var(--c-line-3);
+  border-radius: 0;
+}
+
+/* 学习目标列表 */
+.obj-list {
+  margin-top: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--c-text-2);
+}
+
+.obj-list li {
+  position: relative;
+  padding-left: 13px;
+}
+
+/* 项目符号：一个小方块 */
+.obj-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: .58em;
+  width: 4px;
+  height: 4px;
+  background: var(--c-text-2);
+}
+
+/* ---- 想一想（quiz） ---- */
+.task-quiz {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--c-text-2);
+}
+
+.quiz-box { margin-bottom: 9px; }
+.quiz-box:last-child { margin-bottom: 0; }
+
+.quiz-q {
+  margin-bottom: 6px;
+  line-height: 1.5;
+  color: var(--c-text);
+  font-weight: 500;
+}
+
+.quiz-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.quiz-opt {
+  flex: 0 1 auto;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--c-text-2);
+  background: transparent;
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+  cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+
+.quiz-opt:hover {
+  color: var(--c-text);
+  background: var(--c-inset);
+  border-color: var(--c-line-3);
+}
+
+.quiz-opt:active { transform: translateY(1px); }
+
+/* 答对：实心墨块 */
+.quiz-opt.right {
+  color: var(--c-panel);
+  font-weight: 600;
+  background: var(--c-good);
+  border-color: var(--c-good);
+}
+
+/* 答错：空心 + 红墨（不填实，避免整块发红） */
+.quiz-opt.wrong {
+  color: var(--c-bad);
+  font-weight: 600;
+  background: transparent;
+  border-color: var(--c-bad);
+}
+
+/* 解释 */
+.quiz-why {
+  margin-top: 6px;
+  padding: 6px 9px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-text-2);
+  background: transparent;
+  border-left: 2px solid var(--c-line-3);
+  border-radius: 0;
+  animation: rl-fade-in .22s ease-out;
+}
+
+/* -----------------------------------------------------------------------------
+ * 9. 顶部模块装配条（横跨整窗的一条纸带）
+ * -------------------------------------------------------------------------- */
+/* 装配条本身用 fixed 贴在顶栏下面，实际高度由内容（按钮行数）决定。
+ * --modbar-h 只用来让画布和左右栏"让开"它：初值 50px 是量之前的占位，
+ * 真正的值由 main.js 的 _syncModbarH() 量完回写。
+ *
+ * 注意这里**不能**写 min-height: var(--modbar-h) ——
+ * 那会让"变高容易、变矮不能"：窄屏换行后高度记为 84px，
+ * 窗口拉宽按钮回到一行，min-height 仍把它撑在 84px，永久多占 34px 地图。 */
+#modbar {
+  position: fixed;
+  z-index: 29;
+  top: var(--topbar-h);
+  left: 0;
+  right: 0;
+  min-height: 0;
+  background: var(--c-panel);
+  border-bottom: 1px solid var(--c-line-3);
+}
+
+.mb-inner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 12px 7px;
+}
+
+/* 一个扩展位：小标签 + 一排按钮 */
+.mb-slot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mb-kicker {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--c-dim);
+  white-space: nowrap;
+}
+
+/* 装配条里的槽位不再是卡片，只是一行按钮 */
+.slot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+/* 槽位头部（当前模块名）在条里是多余的：
+ * 选中的按钮本身已经反相显示了，再写一遍只是白占宽度。
+ * 保留在 DOM 里（.slot-cur 的文本被验收脚本和 aria 用到），只是不显示。 */
+.slot-head { display: none; }
+
+.slot-name { display: none; }
+
+.slot-cur {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
+
+/* 模块按钮列表 */
+.slot-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.mod-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--c-text-2);
+  background: transparent;
+  border: 1px solid var(--c-line);
+  border-radius: 0;
+  cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+
+.mod-btn:hover {
+  color: var(--c-text);
+  background: var(--c-inset);
+  border-color: var(--c-line-3);
+}
+
+.mod-btn:active { transform: translateY(1px); }
+
+/* 当前选中的模块：反相（墨底纸字） */
+.mod-btn.active {
+  color: var(--c-panel);
+  font-weight: 600;
+  background: var(--c-text);
+  border-color: var(--c-text);
+}
+
+.mod-name { white-space: nowrap; }
+
+/* 质量标签：装配条里藏起来。
+ * 18 个按钮每个多带一截 "+40g"，合起来就是 500px —— 足够让它换行。
+ * 质量没有丢：悬停时 title 里有，右下角那一行也一直显示"总质量"。
+ * （span 留在 DOM 里，验收脚本与无障碍读屏仍能拿到。） */
+.mod-mass {
+  display: none;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--c-dim);
+  opacity: .95;
+}
+
+.mod-btn.active .mod-mass { color: rgba(216, 216, 213, .72); }
+
+/* 模块说明：装配条右端的一行文字。
+ * 3D/旧版是面板里一块会淡入的说明块；这里改成单行省略 ——
+ * 多占一行就等于从地图上切掉 20px 高度，不划算。
+ * 完整说明仍在按钮的 title 里，悬停可见。 */
+.module-desc {
+  /* flex-basis 必须是 0：basis 取 auto 时，浏览器会先按内容宽度决定换行，
+   * 空间不够就把整行挤到第二行（装配条白白多出 20px 高度）。
+   * basis 0 + min-width 0 让它在同一行里"被压缩"，永远不会换行。 */
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--c-line);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--c-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: .92;
+  transition: color .16s ease;
+}
+
+.module-desc.show {
+  color: var(--c-text-2);
+  opacity: 1;
+}
+
+/* -----------------------------------------------------------------------------
+ * 10. 右栏 · 遥测
+ * -------------------------------------------------------------------------- */
+/* 六个数值格，3 个一行 */
+.tel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.tel-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 6px 10px 7px;
+  background: transparent;
+  border: 1px solid var(--c-line);
+  border-radius: 0;
+}
+
+/* 数值格标签：等宽大写小字 */
+.tel-k {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--c-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 数值：等宽，像仪表读数 */
+.tel-v {
+  display: block;
+  font-family: var(--mono);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -.02em;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* v2.1：四个大格之外，朝向/电量收成一行小字，不占大格的位置 */
+.tel-more {
+  display: flex; justify-content: space-between; gap: 10px;
+  margin-top: 2px; padding: 0 2px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.4;
+  letter-spacing: .02em;
+  color: var(--c-dim);
+}
+.tel-more span { display: inline-flex; gap: 5px; align-items: baseline; }
+.tel-more b { color: var(--c-text); font-weight: 500; font-size: 13.5px; }
+.tel-more b.low { color: var(--c-bad); }
+.tel-more b.mid { color: var(--c-warn); }
+
+/* 状态色：ui.js 会给 #tel-collisions 加 bad */
+.tel-v.bad { color: var(--c-bad); }
+.tel-v.warn { color: var(--c-warn); }
+.tel-v.good { color: var(--c-good); }
+
+/* ---- 电池：一格一格的刻度条 ---- */
+#tel-battery {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  margin-top: 1px;
+}
+
+.bat {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 9px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--c-line-3);
+  border-radius: 0;
+  overflow: hidden;
+}
+
+/* 电池正极凸起：一根短线 */
+.bat::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 2px;
+  width: 2px;
+  height: 3px;
+  border-radius: 0;
+  background: var(--c-line-3);
+}
+
+/* 填充条：宽度由 ui.js 写成百分比。用等宽横纹做出"格子"感 */
+.bat b {
+  display: block;
+  height: 100%;
+  border-radius: 0;
+  background-color: var(--c-text);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 3px,
+    rgba(216, 216, 213, .85) 3px 4px
+  );
+  box-shadow: none;
+  transition: width .3s ease;
+}
+
+/* 中等电量 / 低电量（ui.js 直接改 <b> 的 class） */
+.bat b.mid { background-color: var(--c-warn); }
+
+.bat b.low {
+  background-color: var(--c-bad);
+  animation: rl-blink 1.1s steps(2, end) infinite;
+}
+
+/* ---- 传感器区块 ---- */
+.sensor-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--c-line);
+}
+
+/* 一行：标签 + 条 */
+.sensor-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* hidden 属性会被上面的 display:flex 覆盖掉（浏览器默认的 [hidden]{display:none}
+ * 选择器权重更低）。扩展传感器那一行靠 hidden 控制显示，所以这里必须补一条。 */
+.sensor-row[hidden] { display: none !important; }
+
+.sensor-k {
+  flex: none;
+  width: 58px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--c-dim);
+  white-space: nowrap;
+}
+
+/* 距离条：
+ * ui.js 会把 --fill 设成百分比字符串（如 "62.5%"），
+ * 我们用 ::before 画填充，被挤到文字下面（z-index:-1 + 父级 z-index:0）。
+ * 读数是等宽数字，条本身是"图纸上的量度线"。
+ */
+.sensor-bar {
+  position: relative;
+  z-index: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 20px;
+  padding: 0 7px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--c-text);
+  /* 未装配时的轨道 */
+  background: transparent;
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* 填充：越近越黑（不是越近越红），近到什么程度靠边框粗/虚线圈提示 */
+.sensor-bar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--fill, 0%);
+  background: var(--c-line-3);
+  transition: width .1s linear, background-color .3s ease;
+}
+
+/* 中距离 */
+.sensor-bar.mid::before { background: rgba(18, 18, 14, .42); }
+
+/* 近距离：墨色实填 + 边框加实，轻微呼吸 */
+.sensor-bar.warn {
+  border-color: var(--c-bad);
+  color: var(--c-bad);
+  animation: rl-throb 1.2s ease-in-out infinite;
+}
+
+.sensor-bar.warn::before { background: var(--c-bad); }
+
+/* 未装配 */
+.sensor-bar.empty {
+  color: var(--c-dim);
+  font-weight: 400;
+  justify-content: center;
+  border-style: dashed;
+  border-color: var(--c-line);
+  background: transparent;
+}
+
+.sensor-bar.empty::before { display: none; }
+
+/* -----------------------------------------------------------------------------
+ * 11. 激光雷达扫描盘
+ *
+ * 从"90 个 div 光束"改成一块 canvas：真实的雷达屏是**一条扫描线转过去、
+ * 扫过的地方留下余辉**，那种逐束渐隐和向外扩散的波前用 DOM 做不出来
+ * （也贵）。现在这一格由 ui.js 的 _drawLidarScope 全权绘制：
+ * 量程圈、网格、余辉拖尾、波前、回声点、扫描头。
+ * CSS 只负责给它一个方框和尺寸。
+ * -------------------------------------------------------------------------- */
+.lidar-box {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 138px;
+  overflow: hidden;
+  background: transparent;
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+}
+
+/* 极矮屏上历史遗留的小尺寸覆盖（见 §19），保持不动 */
+
+/* -----------------------------------------------------------------------------
+ * 12. 右栏 · 控制器参数
+ * -------------------------------------------------------------------------- */
+.brain-params {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 控制器简介 */
+.brain-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--c-text-2);
+}
+
+/* 没有参数时的占位 */
+.brain-empty {
+  padding: 8px 9px;
+  font-size: 13.5px;
+  color: var(--c-dim);
+  background: transparent;
+  border: 1px dashed var(--c-line-2);
+  border-radius: 0;
+}
+
+/* 一行参数：标签 + 当前值在上，滑块独占下一行。
+ *
+ * 早先是「标签 | 滑块 | 数值」三列并排，但右栏固定 320px，
+ * 标签列只有 70px —— 「决策间隔（秒）」「探索（开/关）」这类标签
+ * 会被截成「决策间隔（...」「探索（开...」，学生根本看不出这行在调什么。
+ * 竖排以后标签拿到整行宽度，滑块也变长了，拖动更精准。 */
+.param-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "label value"
+    "range range";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 4px;
+}
+
+.param-label {
+  grid-area: label;
+  font-size: 13.5px;
+  color: var(--c-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+.param-val {
+  grid-area: value;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 滑块：轨道是一根实线，滑块是一个小方块（图纸上的游标） */
+.param-range {
+  grid-area: range;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.param-range::-webkit-slider-runnable-track {
+  height: 1px;
+  border-radius: 0;
+  background: var(--c-line-3);
+  box-shadow: none;
+}
+
+.param-range::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 9px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 0;
+  background: var(--c-text);
+  border: 0;
+  box-shadow: none;
+  transition: transform .12s ease;
+}
+
+.param-range:hover::-webkit-slider-thumb { transform: scaleY(1.15); }
+.param-range:active::-webkit-slider-thumb { background: var(--c-bad); }
+
+.param-range::-moz-range-track {
+  height: 1px;
+  border-radius: 0;
+  background: var(--c-line-3);
+}
+
+.param-range::-moz-range-thumb {
+  width: 9px;
+  height: 14px;
+  border-radius: 0;
+  background: var(--c-text);
+  border: 0;
+}
+
+/* -----------------------------------------------------------------------------
+ * 14. 右栏 · 自主学习面板
+ * -------------------------------------------------------------------------- */
+.learn-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 图表小标题：等宽大写 */
+.learn-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--c-text-2);
+}
+
+.learn-caption .hint {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .06em;
+  text-transform: none;
+  color: var(--c-dim);
+}
+
+/* Q 值热力图。
+ * 注意：ui.js 会给这两张 canvas 写 inline 的 width/height（300×150、300×90）。
+ * inline 样式优先级高于普通 CSS，窄屏时 300px 会顶破面板，所以这里用
+ * !important + aspect-ratio 接管尺寸：宽度跟随面板，高度按原始比例算，
+ * 位图不会被拉扁（画布像素尺寸由 ui.js 按 dpr 设好，这里只改显示尺寸）。 */
+#qmap {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 300 / 150;
+  max-width: 100%;
+  background: #bfbfbb;
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 学习曲线（原始 300×90） */
+#curve {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 300 / 90;
+  max-width: 100%;
+  background: #bfbfbb;
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 训练按钮 + 轮数选择 */
+.learn-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+#btn-train {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#sel-train-episodes { flex: none; width: 78px; }
+
+/* 训练状态 */
+.train-status {
+  min-height: 17px;
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.45;
+  letter-spacing: .04em;
+  color: var(--c-dim);
+  background: transparent;
+  border: 1px solid var(--c-line);
+  border-left: 2px solid var(--c-line-3);
+  border-radius: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 训练中：左侧线变墨色 + 呼吸（不再发光） */
+.train-status.busy {
+  color: var(--c-text);
+  border-left-color: var(--c-text);
+  background: transparent;
+  animation: rl-throb 1.7s ease-in-out infinite;
+}
+
+/* 训练结束 */
+.train-status.done {
+  color: var(--c-good);
+  border-left-color: var(--c-good);
+  background: transparent;
+}
+
+/* -----------------------------------------------------------------------------
+ * 15. 底部日志条（最多显示最近 3 条）
+ * -------------------------------------------------------------------------- */
+#log {
+  position: fixed;
+  z-index: 25;
+  left: var(--gap);
+  right: var(--gap);
+  bottom: var(--gap);
+  height: var(--log-h);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 12px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--c-text-2);
+  background: var(--c-panel);
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+/* 单条日志（ui.js 头插，最新的在最左） */
+.log-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 46%;
+  overflow: hidden;
+  animation: rl-slide-in .22s ease-out;
+}
+
+/* 只显示最近 3 条：第 4 条起隐藏（DOM 里仍保留 6 条供回看） */
+#log > .log-line:nth-child(n + 4) { display: none; }
+
+/* 左侧时间戳色块：一根 1px 竖线 */
+.log-line::before {
+  content: '';
+  flex: none;
+  width: 1px;
+  height: 13px;
+  border-radius: 0;
+  background: var(--c-line-3);
+  box-shadow: none;
+}
+
+.log-ts {
+  flex: none;
+  font-size: 11px;
+  color: var(--c-dim);
+}
+
+.log-msg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 语义色：只换"字"的颜色，不换装饰 */
+.log-line.good::before { background: var(--c-good); box-shadow: none; }
+.log-line.good .log-msg { color: var(--c-good); }
+.log-line.warn::before { background: var(--c-warn); box-shadow: none; }
+.log-line.warn .log-msg { color: var(--c-warn); }
+.log-line.bad::before { background: var(--c-bad); box-shadow: none; }
+.log-line.bad .log-msg { color: var(--c-bad); }
+.log-line.info .log-msg { color: var(--c-text-2); }
+
+/* 空日志占位 */
+#log:empty::before {
+  content: '等待事件…';
+  font-size: 11.5px;
+  letter-spacing: .10em;
+  color: var(--c-dim);
+}
+
+/* -----------------------------------------------------------------------------
+ * 16. 浮层提示 toast
+ * -------------------------------------------------------------------------- */
+.toast {
+  position: fixed;
+  z-index: 60;
+  /* 提示条要落在装配条下方。1.9.0 之前这里只减了顶栏高度，
+   * 装配条一搬到上面，提示就会正好盖住刚点的那排按钮。 */
+  top: calc(var(--topbar-h) + var(--modbar-h) + 14px);
+  left: 50%;
+  max-width: min(560px, 74vw);
+  padding: 8px 16px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: .04em;
+  text-align: center;
+  color: var(--c-panel);
+  background: var(--c-text);
+  border: 1px solid var(--c-text);
+  border-radius: 0;
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms ease;
+  white-space: normal;
+}
+
+/* .show：淡入上浮 */
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* -----------------------------------------------------------------------------
+ * 17. 帮助浮层
+ * -------------------------------------------------------------------------- */
+.help-modal {
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(211, 211, 208, .82);
+}
+
+.help-modal.show {
+  display: flex;
+  animation: rl-fade-in .18s ease-out;
+}
+
+.help-card {
+  width: min(560px, 92vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 20px 22px 18px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--c-text-2);
+  background: var(--c-panel);
+  border: 1px solid var(--c-text);
+  border-radius: 0;
+  box-shadow: 0 0 0 4px var(--c-bg), 0 0 0 5px var(--c-line);
+}
+
+.help-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--c-text);
+}
+
+.help-card h3 + .help-list { margin-bottom: 16px; }
+
+/* 第二条 h3 之前留空 */
+.help-list + h3 { margin-top: 16px; }
+
+.help-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding-left: 0;
+  list-style: none;
+}
+
+.help-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.help-p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.72;
+  color: var(--c-text-2);
+}
+
+.help-p b { color: var(--c-text); font-weight: 600; }
+.help-p.dim { font-size: 12.5px; color: var(--c-dim); }
+
+#btn-help-close {
+  display: flex;
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* -----------------------------------------------------------------------------
+ * 18. 通用小组件：.kbd / .pill / .swatch / .divider
+ * -------------------------------------------------------------------------- */
+
+/* 键帽：一个带框的小方块，没有立体渐变 */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--c-text);
+  background: transparent;
+  border: 1px solid var(--c-line-3);
+  border-radius: 0;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+/* 按下时反相 */
+.kbd.down,
+.kbd:active {
+  transform: translateY(1px);
+  background: var(--c-text);
+  color: var(--c-panel);
+}
+
+/* 小标签：等宽大写注记框 */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 7px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--c-text-2);
+  background: transparent;
+  border: 1px solid var(--c-line-2);
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+.pill::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 0;
+  background: currentColor;
+}
+
+.pill.good { color: var(--c-good); border-color: var(--c-good); }
+.pill.warn { color: var(--c-warn); border-color: var(--c-warn); }
+.pill.bad { color: var(--c-bad); border-color: var(--c-bad); }
+.pill.muted { color: var(--c-dim); border-color: var(--c-line-2); }
+
+/* 图例色块 */
+.swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 0;
+  background: var(--c, var(--c-accent));
+  box-shadow: inset 0 0 0 1px rgba(18, 18, 14, .34);
+  vertical-align: -1px;
+}
+
+.swatch.round { border-radius: 50%; }
+
+/* 分隔线 */
+.divider {
+  height: 1px;
+  margin: 8px 0;
+  background: var(--c-line);
+  border: 0;
+}
+
+/* 文本工具类 */
+.dim { color: var(--c-dim); }
+.good { color: var(--c-good); }
+.warn { color: var(--c-warn); }
+.bad { color: var(--c-bad); }
+.accent { color: var(--c-accent); }
+.tiny { font-size: 11.5px; }
+
+/* -----------------------------------------------------------------------------
+ * 19. 窄屏 / 矮屏适配
+ * -------------------------------------------------------------------------- */
+
+/* 19.1 中等宽度：右栏变成贴右边缘的抽屉（加 .collapsed 收起成 46px 窄轨）
+ *
+ * 为什么收起成"窄轨"而不是整块滑出屏幕：
+ *   #left / #right 自身既做滚动容器又要放收起把手，而 overflow-y:auto 会强制
+ *   另一个轴也被裁剪（CSS 规范：一个轴 visible + 另一个 auto → visible 变 auto）。
+ *   所以把手不能挂在卡片外侧。改成收起后整条抽屉左移，只在屏幕右边留一条
+ *   46px 宽的窄轨，把手画在窄轨里，任何情况下都不会被裁掉。
+ */
+@media (max-width: 1100px) {
+  :root {
+    /* 1024 宽的旧笔记本上，左栏越宽画布就越窄。
+     * 256px 是"14px 正文不折成三行"与"画布别掉到 400px 以下"之间实测的折中。 */
+    --left-w: 256px;
+    --right-w: 336px;
+  }
+
+  #right {
+    right: 0;
+    /* 左侧留 24px 沟槽放"收起/展开"把手，面板不会被把手压住 */
+    padding: 1px 8px 1px 24px;
+    background: var(--c-bg);
+    border-left: 1px solid var(--c-line-2);
+    border-radius: 0;
+    transition: transform .26s cubic-bezier(.4, 0, .2, 1);
+    will-change: transform;
+  }
+
+  /* 收起：整条抽屉左移，只在右边留 46px 窄轨 */
+  #right.collapsed {
+    transform: translateX(calc(100% - 46px));
+    background: var(--c-panel);
+    box-shadow: -1px 0 0 var(--c-line-2);
+  }
+
+  #right.collapsed .panel {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 把手：竖排小方块，停在左侧沟槽里，任何情况下都不压内容、不被裁剪 */
+  #right::before {
+    content: '‹';
+    position: absolute;
+    z-index: 23;
+    left: 4px;
+    top: 22px;
+    width: 16px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1;
+    color: var(--c-text-2);
+    background: var(--c-panel);
+    border: 1px solid var(--c-line-2);
+    border-radius: 0;
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  /* 收起时把手翻到窄轨里，箭头反过来提示可以拉开 */
+  #right.collapsed::before {
+    content: '›';
+    left: 14px;
+  }
+
+  .panel { padding: 10px 9px 9px; }
+  #task-title { font-size: 17px; }
+
+  /* 遥测格在这一档只有约 80px 宽（右栏 312px 再扣掉抽屉沟槽与内边距）。
+   * 实测 14px/8px 内边距时 "0.00 m/s" 会被截成 "0.00 m…"，读不出来就是没给。
+   * 收窄内边距 + 降到 13px，六格都能完整显示（1024 宽下逐个量过）。 */
+  .tel-cell { padding: 3px 6px 4px; }
+  .tel-v { font-size: 17px; }
+}
+
+/* 19.2 小屏：压缩顶栏，左栏更窄 */
+@media (max-width: 900px) {
+  :root {
+    --left-w: 244px;
+    --right-w: 316px;
+    --gap: 10px;
+    --log-h: 32px;
+  }
+
+  #topbar { gap: 8px; padding: 0 10px; }
+  .brand-text { display: none; }
+  .brand-tag { display: none; }
+  .tb-label { display: none; }
+  #sel-level { min-width: 96px; max-width: 104px; }
+  #sel-brain { min-width: 104px; max-width: 118px; }
+  .btn { padding: 0 10px; font-size: 12.5px; }
+  #hud-fps { min-width: 0; padding: 4px 8px; }
+  #hud-fps::before { display: none; }
+  .chk { padding: 3px 5px; font-size: 12.5px; }
+}
+
+/* 19.3 矮屏（1366×768 笔记本、投影常用）
+ * 取舍说明：这里把图表保持满宽（而不是并排缩成 140px），因为热力图和学习曲线
+ * 是学生要"读"的东西，投影仪上缩到一半就废了。代价是右栏在 720px 高的屏幕上
+ * 需要滚动一小段——右栏本来就是独立滚动容器，而且不再遮挡 3D 画布。
+ * 图表的显示高度由 aspect-ratio 决定，所以这里改比例而不是 height。 */
+@media (max-height: 820px) {
+  .panel { padding: 9px 9px 8px; }
+  .panel-title { margin-bottom: 7px; padding-bottom: 5px; }
+  /* 教室里的 1366×768 笔记本正好落进这一档。以前这里把左栏字号压到
+   * 13.5px / 12.5px，投影上根本看不清——现在只做很小的让步：
+   * 步骤 14px、提示 13px，靠压缩行高与上下留白把高度省回来。 */
+  #task-title { font-size: 17px; }
+  .task-step { padding: 3px 0; }
+  .task-steps { font-size: 14px; }
+  .step-hint { font-size: 12.5px; }
+  .step-text { line-height: 1.42; }
+  .step-hint { line-height: 1.4; }
+
+  #qmap { aspect-ratio: 300 / 128; }
+  #curve { aspect-ratio: 300 / 76; }
+  .learn-body { gap: 4px; }
+  .learn-caption .hint { display: none; }
+
+  .lidar-box { height: 112px; }
+  .tel-cell { min-height: 40px; }
+  .tel-v { font-size: 18px; }
+}
+
+/* 19.4 矮屏（1366×768 投影、1280×720 老笔记本）
+ * 这一档的核心动作是把右栏竖着压一压：仪器台三块屏各减 16px，
+ * 遥测格稍矮一点，让「控制器参数」的滑块也能露出来，不必滚动。 */
+@media (max-height: 800px) {
+  :root { --log-h: 30px; }
+
+  /* 仪器台三块屏各收 16px，读数行仍在 */
+  .instr-cv { height: 90px; }
+  .instr-stack { gap: 5px; }
+  .instr-cap { font-size: 11.5px; }
+
+  /* 遥测四格稍微降一点，但字号仍比旧版大 */
+  .tel-cell { min-height: 48px; padding: 5px 9px 6px; }
+  .tel-v { font-size: 19px; }
+  .tel-grid { gap: 6px; margin-bottom: 7px; }
+
+  /* 面板内边距与简介文字各让一点 */
+  .panel { padding: 10px 9px 9px; }
+  .task-desc { font-size: 13.5px; }
+  .brain-desc { display: none; }
+}
+
+/* 19.5 触摸设备：去掉悬停态带来的"粘住"效果 */
+@media (hover: none) {
+  .btn:hover { background: transparent; border-color: var(--c-line-2); }
+  .btn-primary:hover { background: var(--c-text); border-color: var(--c-text); }
+  .mod-btn:hover { color: var(--c-text-2); background: transparent; border-color: var(--c-line); }
+  .quiz-opt:hover { color: var(--c-text-2); background: transparent; border-color: var(--c-line-2); }
+}
+
+/* -----------------------------------------------------------------------------
+ * 20. 动效（单色风格里只有位移/透明度，不再有发光与色彩呼吸）
+ * -------------------------------------------------------------------------- */
+@keyframes rl-pulse {
+  0%, 100% { opacity: .55; transform: scale(.9); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+@keyframes rl-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: .38; }
+}
+
+/* 注意：rl-throb 同时被 .sensor-bar.warn / .train-status.busy 的 inset 描边
+ * 与 .quiz-why 等消费，这里保持"只动 opacity"的通用实现，
+ * 需要描边呼吸的地方请直接用 opacity 或另起 keyframes。 */
+@keyframes rl-throb {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .62; }
+}
+
+@keyframes rl-glow {
+  0%, 100% { opacity: .78; }
+  50% { opacity: 1; }
+}
+
+@keyframes rl-fade-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rl-slide-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* 尊重系统"减少动态效果" */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+
+  #view-label::before { animation: none; opacity: 1; transform: none; }
+  .sensor-bar.warn { animation: none; }
+  .bat b.low { animation: none; }
+  .train-status.busy { animation: none; }
+}
+
+/* -----------------------------------------------------------------------------
+ * 21. 打印（学生打印实验单时要像一张真的图纸）
+ * -------------------------------------------------------------------------- */
+@media print {
+  html, body { overflow: visible; height: auto; background: #fff; color: #111; }
+  #scene, #topbar, #log, .toast, #view-label, #right, .help-modal { display: none !important; }
+  #left { position: static; width: auto; overflow: visible; }
+  .panel { background: #fff; border: 1px solid #999; box-shadow: none; color: #111; }
+  .panel-title, #task-title, .step-text, .teach-text, .quiz-q, .obj-list li { color: #111; }
+}
+/* =============================================================================
+ * 22. 第 6 关 地图编辑器
+ * 命名统一用 ed- 前缀，避免和已有的 .panel / .btn / .task-* 撞车。
+ * ========================================================================== */
+
+/* ---- 编辑 / 试玩 切换 ---- */
+.ed-mode {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ed-hint {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--c-dim);
+  background: transparent;
+  border: 1px dashed var(--c-line-2);
+  border-radius: 0;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+}
+
+/* ---- 选项卡（物件分类）：一排文件夹标签 ---- */
+.ed-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  margin-bottom: 8px;
+  padding: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--c-line-3);
+}
+
+.ed-tab {
+  padding: 5px 2px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.2;
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--c-dim);
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color .12s, background-color .12s, border-color .12s;
+}
+
+.ed-tab:hover {
+  color: var(--c-text);
+  background: var(--c-inset);
+}
+
+/* 选中的分类：反相，像抽出来的一格标签 */
+.ed-tab.active {
+  color: var(--c-panel);
+  background: var(--c-text);
+  border-color: var(--c-text);
+}
+
+/* ---- 调色板 ---- */
+.ed-palette {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+  min-height: 62px;
+  align-content: start;
+}
+
+/* ---- 工具区（选择/起点/终点/删除，常驻） ---- */
+.ed-tools {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--c-line);
+}
+
+.ed-chip {
+  padding: 6px 3px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .04em;
+  border-radius: 0;
+  background: transparent;
+  border: 1px solid var(--c-line-2);
+  color: var(--c-text-2);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.2;
+  transition: background-color .12s, border-color .12s, color .12s;
+}
+
+.ed-chip:hover {
+  background: var(--c-inset);
+  color: var(--c-text);
+  border-color: var(--c-line-3);
+}
+
+/* 选中的物件/工具：描重一边，不填色（填色会盖掉色块样张） */
+.ed-chip.active {
+  border-color: var(--c-text);
+  background: transparent;
+  color: var(--c-text);
+  box-shadow: inset 0 0 0 1px var(--c-text);
+}
+
+.ed-chip-ico {
+  font-size: 12px;
+  line-height: 1;
+  opacity: .9;
+}
+
+/* 物件用色块图标：正方形=盒体，圆形=圆柱体。
+ * 这是整个界面唯一保留彩色的地方 —— 它承担"图例"的功能。 */
+.ed-chip-ico.ed-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 0;
+  opacity: 1;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .20), 0 0 0 1px rgba(18, 18, 14, .40);
+}
+
+.ed-chip-ico.ed-swatch.is-cyl { border-radius: 50%; }
+
+.ed-chip-txt { white-space: nowrap; }
+
+/* ---- 行 / 动作区 ---- */
+.ed-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ed-row .tb-label {
+  flex: 0 0 auto;
+  min-width: 28px;
+}
+
+.ed-row .sel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ed-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+
+/* 导出/导入/读取 三颗单数项：让最后一颗占满右列不会显得空，
+ * 用 :last-child 撑一整行更好看 */
+.ed-actions > .btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+/* ---- 选中物件的数值区 ---- */
+.ed-props {
+  border-top: 1px solid var(--c-line);
+  padding-top: 8px;
+  margin-top: 4px;
+}
+
+.ed-empty {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.55;
+  letter-spacing: .04em;
+  color: var(--c-dim);
+}
+
+.ed-props-head {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--c-text);
+  margin-bottom: 6px;
+}
+
+.ed-prop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.ed-prop-k {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .06em;
+  color: var(--c-dim);
+  white-space: nowrap;
+}
+
+.ed-prop-ctl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ed-prop-v {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--c-text);
+  min-width: 42px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.ed-del {
+  width: 100%;
+  margin-top: 6px;
+  color: var(--c-bad);
+  border-color: var(--c-bad);
+}
+
+.ed-del:hover {
+  background: var(--c-bad);
+  color: var(--c-panel);
+  border-color: var(--c-bad);
+}
+
+/* ---- 问题列表 ---- */
+.ed-problems {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.ed-problems li {
+  color: var(--c-warn);
+  padding: 3px 0 3px 14px;
+  position: relative;
+  border-top: 1px solid var(--c-line);
+}
+
+.ed-problems li:first-child { border-top: none; }
+
+.ed-problems li::before {
+  content: "!";
+  position: absolute;
+  left: 2px;
+  top: 3px;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--c-warn);
+  opacity: .9;
+}
+
+.ed-problems li.ok {
+  color: var(--c-good);
+  font-weight: 600;
+}
+
+.ed-problems li.ok::before {
+  content: "";
+}
+
+.ed-problems li.more {
+  color: var(--c-dim);
+}
+
+.ed-problems li.more::before {
+  content: "";
+}
+
+/* 左栏多了一个面板：面板之间保持原来的间距节奏，
+ * #left 自身是 overflow-y:auto 的 flex 列，内容变长会自己滚。
+ *
+ * 关键：任务面板（5 个步骤 + 知识点）比整个左栏还高，编辑器面板要是排在
+ * 它后面就会被顶到可视区外面 —— 学生进关后根本看不到调色板，画布上什么
+ * 都点不了。所以用 order 把编辑器提到左栏最上面：工具永远先看到，
+ * 教案往下滚着看（第 6 关的步骤本来也是"照着做"，不需要并排盯）。 */
+#left > #panel-editor {
+  order: -1;
+  margin-bottom: 0;
+}
+
+/* 编辑器面板里滚动条紧贴调色板按钮时，给一点右侧呼吸位，
+ * 避免 hover 描边的外发光被 6px 滚动条压住。 */
+#left > #panel-editor .ed-palette { padding-right: 1px; }
+
+
+/* =============================================================================
+ * 20. 冷光屏幕质感（v2.0.0）
+ * =============================================================================
+ * 三个叠加层，全部 pointer-events:none，不参与布局：
+ *   ① 扫描线   —— 每 3px 一道 1px 暗线，是"CRT"最便宜也最像的信号
+ *   ② 玻璃反光 —— 一道极缓的斜向高光，让平面看起来有一层玻璃
+ *   ③ 四角压暗 —— 模拟球面管的亮度衰减
+ * 画质调到「低」时 main.js 会把根节点的 --crt-alpha 改成 0，
+ * 三样一起消失（老机器上这一层是纯合成开销，不值得留）。
+ * ========================================================================== */
+/* 只盖在地图画布上的一层"屏幕玻璃"。
+ * 早期版本用 #app::after 盖整窗，结果把左栏任务卡的正文也压暗了 ——
+ * 学生要读字的地方必须清楚，所以这一层只留给地图。 */
+.crt-layer {
+  position: absolute;
+  top: calc(var(--topbar-h) + var(--modbar-h));
+  left: calc(var(--left-w) + var(--gap) * 2);
+  width: calc(100% - var(--left-w) - var(--right-w) - var(--gap) * 4);
+  height: calc(100% - var(--topbar-h) - var(--modbar-h) - var(--log-h) - var(--gap) * 2);
+  border-radius: var(--r-card);
+  z-index: 8;
+  pointer-events: none;
+  opacity: var(--crt-alpha, .34);
+  background-image:
+    repeating-linear-gradient(180deg,
+      rgba(0, 0, 0, .20) 0, rgba(0, 0, 0, .20) 1px,
+      rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) var(--crt-scan, 3px)),
+    linear-gradient(104deg,
+      rgba(190, 210, 186, .055) 0%, rgba(190, 210, 186, 0) 46%),
+    radial-gradient(128% 92% at 50% 44%,
+      rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, .34) 100%);
+  transition: opacity .3s ease;
+}
+
+/* 主按钮在暗屏上的正确观感：不是"实心墨块"，而是"被点亮的键"。
+ * 低对比要求下，用「淡磷光底 + 亮边 + 亮字」代替实心反白。 */
+.btn-primary {
+  color: var(--c-text-2);
+  font-weight: 600;
+  background: rgba(157, 170, 151, .16);
+  border-color: var(--c-line-3);
+}
+.btn-primary:hover {
+  color: #cdd7c6;
+  background: rgba(157, 170, 151, .26);
+  border-color: var(--c-accent);
+}
+#btn-run.is-running,
+.btn-primary.is-running {
+  color: var(--c-text);
+  background: transparent;
+  border-color: var(--c-text);
+}
+
+/* =============================================================================
+ * 21. 仪器台（右栏三块配件小屏）
+ * =============================================================================
+ * 每块屏是 canvas，画什么由 js/modfx.js 的 SPEC[配件].instr 决定。
+ * canvas 是 replaced element —— 只给 width 不给 height 会退回 150px，
+ * 所以这里两个方向都写死，JS 只负责读 clientWidth/clientHeight 同步位图尺寸。
+ * ========================================================================== */
+.instr-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.instr-cv {
+  display: block;
+  width: 100%;
+  height: 106px;
+  background: #0e120e;
+  border: 1px solid var(--c-line-2);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .55);
+}
+
+.instr-cap {
+  font: 12.5px/1.5 var(--mono);
+  letter-spacing: .02em;
+  color: var(--c-dim);
+  min-height: 15px;
+  /* 三件配件的读数一行放不下，允许折到两行（原来 nowrap + 省略号，学生看不到第三件） */
+  white-space: normal;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* =============================================================================
+ * 22. 对比记录（左栏）
+ * =============================================================================
+ * 一行 = 一次实验：序号 / 装配三件 / 用时·碰撞·结果。
+ * 到达目标的记录左边加一道磷光条，扫一眼就能数出"哪种装法到的多"。
+ * ========================================================================== */
+.runs-tools {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+.runs-tools .btn { height: 28px; padding: 0 9px; font-size: 12px; flex: 1; }
+
+.runs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 186px;
+  overflow-y: auto;
+}
+
+.run-row {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: baseline;
+  padding: 4px 6px;
+  border: 1px solid var(--c-line);
+  border-left: 3px solid var(--c-line-2);
+  font: 10.5px/1.35 var(--mono);
+}
+.run-row.ok { border-left-color: var(--c-good); }
+.run-no { color: var(--c-dim); }
+.run-kit {
+  color: var(--c-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.run-val { color: var(--c-text); white-space: nowrap; text-align: right; }
+.run-val b { font-weight: 600; color: var(--c-text-2); }
+.run-val em { font-style: normal; color: var(--c-bad); }
+.run-row.ok .run-val em { color: var(--c-good); }
+
+.runs-empty {
+  font: 10.5px/1.6 var(--mono);
+  color: var(--c-dim);
+  padding: 4px 2px 2px;
+}
+.runs-empty[hidden] { display: none !important; }
+
+/* =============================================================================
+ * 23. 进阶任务（lessons.challenge）
+ * =============================================================================
+ * 这个字段从 v1.x 就写在课程数据里，但一直没有任何渲染器 ——
+ * 手册里讲的"进阶任务"在学生界面上根本看不到。v2.0.0 补上：
+ * 学生手册的很多课后练习都指向这里，所以它必须真的能看见。
+ * ========================================================================== */
+.task-challenge {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px dashed var(--c-line-2);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--c-text-2);
+}
+.task-challenge[hidden] { display: none !important; }
+.task-challenge .ch-k {
+  margin-right: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: var(--c-warn);
+  text-transform: uppercase;
+}

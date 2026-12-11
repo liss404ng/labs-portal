@@ -1,0 +1,10 @@
+{
+  "envId": "workbuddy-test-d5g2lnakd72ad42fc",
+  "app": {
+    "serviceName": "labs-portal",
+    "framework": "static",
+    "installCommand": "",
+    "buildCommand": "",
+    "outputDir": "./site"
+  }
+}

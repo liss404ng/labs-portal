@@ -1,0 +1,1908 @@
+@charset "utf-8";
+/* =============================================================================
+ * swarm-lab-2d / course / css/sim.css
+ * 互动版 · 单色工程制图 + 工业 HMI
+ *
+ * 版式对齐 robot-lab-2d 的互动实验室：
+ *   顶栏（运行/重置/场景/倍速/画质）→ 编队条 → 左任务简报 + 画布 + 右遥测 → 日志
+ * 视觉沿用 swarm-lab-2d 自己的单色工程制图色板（app/css/style.css:8-24）。
+ *
+ * 四条不能破的约束（艺术风格规范.md）：
+ *   1. 无渐变、无发光、无毛玻璃、无模糊投影
+ *   2. 圆角一律 0（最多 4px）
+ *   3. 颜色只用于语义（good / warn / bad / safety），主体只有墨色三档
+ *   4. 标签等宽大写加字距，正文无衬线
+ * ============================================================================= */
+
+/* ---------------------------------------------------------------- 0. 令牌 */
+:root {
+  --page: #d3d3d0;
+  --panel: #d8d8d5;
+  --panel-hi: #dededb;
+  --inset: rgba(0, 0, 0, .045);
+  --inset-hover: rgba(0, 0, 0, .085);
+
+  --ink: #131310;
+  --ink-2: #2c2c26;
+  --ink-3: #6a6a62;
+
+  --line-1: rgba(18, 18, 14, .20);
+  --line-2: rgba(18, 18, 14, .34);
+  --line-3: rgba(18, 18, 14, .52);
+
+  --good: #2b5735;
+  --warn: #77560e;
+  --bad: #7b2a20;
+  --safety: #a8872f;
+
+  --sans: "Segoe UI", "Helvetica Neue", Arial, "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+
+  --topbar-h: 46px;
+  --modbar-h: 44px;
+  --left-w: 330px;
+  --right-w: 372px;
+  --log-h: 30px;
+  --gap: 10px;
+}
+
+/* ------------------------------------------------------------ 1. 基础重置 */
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+#log, .help-card, code, pre { user-select: text; }
+
+h1, h2, h3, h4 { margin: 0; font-weight: 600; line-height: 1.3; }
+p { margin: 0; }
+ol, ul { margin: 0; padding: 0; list-style: none; }
+
+.num, .mono, #hud-fps, .tel-v, .param-val, .log-ts, .step-num, .brief-no,
+.bm-v, .runs-row b, .alarm-code, .instr-cap {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--page);
+}
+
+/* --------------------------------------------------- 2. 画布 + 视角标签 */
+#scene {
+  position: absolute;
+  top: calc(var(--topbar-h) + var(--modbar-h) + var(--gap));
+  left: calc(var(--left-w) + var(--gap) * 2);
+  width: calc(100% - var(--left-w) - var(--right-w) - var(--gap) * 4);
+  height: calc(100% - var(--topbar-h) - var(--modbar-h) - var(--log-h) - var(--gap) * 3);
+  display: block;
+  z-index: 0;
+  outline: none;
+  background: var(--panel-hi);
+  border: 1px solid var(--line-3);
+  border-radius: 0;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+#view-label {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(var(--gap) + var(--log-h) + 8px);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 2px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#view-label::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  background: var(--safety);
+}
+
+/* 操作提示条：贴在画布左上角，把「点一下会发生什么」写在明面上 */
+.op-hint {
+  position: fixed;
+  z-index: 6;
+  left: calc(var(--left-w) + var(--gap) * 2 + 10px);
+  top: calc(var(--topbar-h) + var(--modbar-h) + var(--gap) + 10px);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px 3px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .04em;
+  color: var(--ink-2);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  pointer-events: none;
+  white-space: normal;
+  flex-wrap: wrap;
+  max-width: 660px;
+}
+
+.op-hint .op-k {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.op-hint .op-sep {
+  color: var(--line-3);
+}
+
+.op-hint .op-t {
+  color: var(--ink-3);
+}
+
+@media (max-width: 1180px) {
+  .op-hint {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------ 3. 顶栏 */
+#topbar {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line-3);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-right: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.brand-mark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  background: var(--ink);
+}
+
+.brand-mark::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  background: var(--page);
+}
+
+.brand-text { overflow: hidden; text-overflow: ellipsis; }
+
+.brand-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: .12em;
+  color: var(--ink-3);
+  margin-left: 3px;
+}
+
+.tb-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.tb-right { margin-left: auto; }
+
+.tb-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ 4. 按钮 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 11px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: var(--panel-hi);
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .12s linear, color .12s linear;
+}
+
+.btn:hover { background: var(--inset-hover); }
+.btn:active { background: var(--inset); }
+
+.btn-primary {
+  color: var(--page);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.btn-primary:hover { background: var(--ink-2); }
+
+.btn-ghost {
+  width: 26px;
+  padding: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  background: transparent;
+  border-color: var(--line-2);
+}
+.btn-ghost:hover { background: var(--inset-hover); }
+
+.btn-sm { height: 23px; padding: 0 9px; font-size: 11.5px; }
+
+.btn-mini {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1;
+  background: transparent;
+  border-color: var(--line-1);
+}
+
+.btn.on {
+  color: var(--page);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.btn:disabled {
+  color: var(--ink-3);
+  background: var(--inset);
+  border-color: var(--line-1);
+  cursor: default;
+}
+
+/* ------------------------------------------------------------ 5. 下拉 */
+.sel {
+  height: 26px;
+  padding: 0 22px 0 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  background: var(--panel-hi);
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  cursor: pointer;
+  appearance: none;
+  background-image: none;
+}
+
+.sel:hover { background: var(--inset-hover); }
+.sel-sm { height: 23px; font-size: 11px; }
+
+#hud-fps {
+  font-size: 11px;
+  color: var(--ink-3);
+  letter-spacing: .06em;
+  min-width: 52px;
+  text-align: right;
+}
+
+/* ------------------------------------------------------- 6. 编队条 */
+#modbar {
+  position: fixed;
+  z-index: 25;
+  top: var(--topbar-h);
+  left: 0;
+  right: 0;
+  height: var(--modbar-h);
+  background: var(--panel-hi);
+  border-bottom: 1px solid var(--line-2);
+}
+
+.mb-inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 0 12px;
+  overflow: hidden;
+}
+
+.mb-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+}
+
+.mb-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.slot .btn { height: 24px; padding: 0 9px; font-size: 11.5px; }
+
+/* 快速选择：与权重预设之间加一道竖线，视觉上分开 */
+.mb-slot-sel {
+  padding-left: 12px;
+  border-left: 1px solid var(--line-2);
+}
+
+.mb-slot-sel .slot .btn {
+  font-family: var(--mono);
+  letter-spacing: .02em;
+}
+
+.mb-slot-sel .slot .btn.on {
+  background: var(--ink);
+  color: var(--page);
+  border-color: var(--ink);
+}
+
+@media (max-width: 1180px) {
+  .mb-slot-sel { display: none; }
+}
+
+.module-desc {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+/* --------------------------------------------------- 7. 左右栏与面板 */
+#left, #right {
+  position: fixed;
+  z-index: 20;
+  top: calc(var(--topbar-h) + var(--modbar-h) + var(--gap));
+  bottom: calc(var(--log-h) + var(--gap));
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+#left { left: var(--gap); width: var(--left-w); }
+#right { right: var(--gap); width: var(--right-w); }
+
+#left::-webkit-scrollbar,
+#right::-webkit-scrollbar { width: 6px; }
+
+#left::-webkit-scrollbar-thumb,
+#right::-webkit-scrollbar-thumb { background: var(--line-2); }
+
+#left::-webkit-scrollbar-thumb:hover,
+#right::-webkit-scrollbar-thumb:hover { background: var(--line-3); }
+
+#left::-webkit-scrollbar-track,
+#right::-webkit-scrollbar-track { background: transparent; }
+
+.panel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 10px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-1);
+}
+
+/* --------------------------------------------------- 8. 任务简报 */
+.brief-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brief-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.brief-no {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.panel-title + h2 { margin-top: 2px; }
+
+#task-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.task-sub {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.brief-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line-1);
+  border-bottom: 1px solid var(--line-1);
+}
+
+.bm {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bm-k {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .08em;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.bm-v {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brief-desc {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.task-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.task-steps li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.step-num {
+  font-size: 10.5px;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+.task-teach {
+  padding: 7px 9px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  background: var(--inset);
+  border-left: 2px solid var(--safety);
+}
+
+.task-teach:empty { display: none; }
+
+.task-quiz {
+  padding: 7px 9px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  background: var(--inset);
+  border-left: 2px solid var(--warn);
+}
+
+.task-quiz:empty { display: none; }
+
+.brief-hint {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+  padding-top: 6px;
+  border-top: 1px solid var(--line-1);
+}
+
+.brief-hint:empty { display: none; }
+
+/* --------------------------------------------------- 9. 对比记录 */
+.runs-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.runs {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.runs-row {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line-1);
+}
+
+.runs-row > b {
+  font-size: 10px;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+.runs-row > span { overflow: hidden; text-overflow: ellipsis; }
+
+.runs-row .ok { color: var(--good); }
+.runs-row .no { color: var(--bad); }
+
+.runs-empty {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.runs-empty[hidden] { display: none; }
+
+/* ------------------------------------------------ 8b. 简报字号（可读性优先）
+ * 简报是「先读再飞」的那一块：正文低于 14px，教室投影上就得凑近看。
+ * 这里只放大字号与行高，不动结构；描述比列表更重，所以描述用 --ink，
+ * 步骤保持 --ink-2 —— 一屏里只有一处最黑，眼睛才知道先读哪儿。 */
+
+.brief-kicker { font-size: 10.5px; }
+.brief-no { font-size: 22px; }
+#task-title { font-size: 19px; line-height: 1.25; }
+.task-sub { font-size: 11px; }
+.bm-k { font-size: 11px; }
+.bm-v { font-size: 12.5px; }
+
+/* 编成是这一块里最长的值（四个机型相乘相加），给两列会被省略号吃掉；
+ * 让它与地貌各占一整行 —— 宁可多一行，也别让读者看到「4 × R + 6 × …」。 */
+.brief-meta .bm:nth-child(3),
+.brief-meta .bm:nth-child(4) { grid-column: 1 / -1; }
+
+.brief-desc {
+  font-size: 14px;
+  line-height: 1.62;
+  color: var(--ink);
+}
+
+.task-steps { gap: 7px; }
+
+.task-steps li {
+  grid-template-columns: 18px 1fr;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.step-num { font-size: 12px; }
+
+.task-teach,
+.task-quiz { font-size: 13px; line-height: 1.6; }
+
+.brief-hint { font-size: 12px; line-height: 1.55; }
+
+/* --------------------------------------------------- 10. 遥测 */
+.tel-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.tel-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 7px;
+  background: var(--inset);
+  border: 1px solid var(--line-1);
+}
+
+.tel-k {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tel-v {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.tel-v.warn { color: var(--warn); }
+.tel-v.bad { color: var(--bad); }
+.tel-v.good { color: var(--good); }
+
+.tel-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.tel-more b {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* 电量块：从「次要读数」里提出来单占一格。
+ * 理由：电量决定「还能不能飞回去」，它和用时/任务是两类信息，
+ * 挤在一行 11.5px 里等于没有读数。数字用等宽 22px + 6px 条 + 20% 刻度，
+ * 一眼能看出「还剩多少」以及「离告急还有多远」。 */
+
+.bat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--inset);
+  border: 1px solid var(--line-2);
+}
+
+.bat-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bat-k {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.bat-v {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.bat-v.warn { color: var(--warn); }
+.bat-v.bad { color: var(--bad); }
+
+.bat-bar {
+  position: relative;
+  height: 6px;
+  background: rgba(0, 0, 0, .06);
+  border: 1px solid var(--line-2);
+}
+
+.bat-bar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  background: var(--ink-2);
+}
+
+.bat-bar i.warn { background: var(--warn); }
+.bat-bar i.bad { background: var(--bad); }
+
+.bat-bar b {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--line-3);
+}
+
+.bat-note {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+.bat-note.warn { color: var(--warn); }
+.bat-note.bad { color: var(--bad); }
+
+/* 仪器台：三块小屏 */
+.instr-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.instr-cv {
+  display: block;
+  width: 100%;
+  height: 54px;
+  background: var(--panel-hi);
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+}
+
+.instr-cap {
+  font-size: 10px;
+  letter-spacing: .06em;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+/* --------------------------------------------------- 11. 权重滑杆 */
+.weight-params {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.param {
+  display: grid;
+  grid-template-columns: 62px 1fr 40px;
+  align-items: center;
+  gap: 7px;
+}
+
+.param-k {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .06em;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.param-val {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-align: right;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 15px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  background: var(--line-2);
+  border-radius: 0;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 9px;
+  height: 15px;
+  margin-top: -6px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+
+input[type="range"]::-moz-range-track {
+  height: 3px;
+  background: var(--line-2);
+  border-radius: 0;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 9px;
+  height: 15px;
+  background: var(--ink);
+  border: 0;
+  border-radius: 0;
+}
+
+/* --------------------------------------------------- 12. 报警列表 */
+.alarm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.alarm-item {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 7px;
+  padding: 4px 7px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  background: var(--inset);
+  border-left: 2px solid var(--line-2);
+}
+
+.alarm-item.warn { border-left-color: var(--warn); }
+.alarm-item.bad { border-left-color: var(--bad); }
+
+.alarm-code {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.alarm-item.warn .alarm-code { color: var(--warn); }
+.alarm-item.bad .alarm-code { color: var(--bad); }
+
+.alarm-msg { overflow: hidden; text-overflow: ellipsis; }
+
+.alarm-empty {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.alarm-empty[hidden] { display: none; }
+
+/* --------------------------------------------------- 12b. 指令点列表 */
+.cmd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.cmd-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 32px 1fr 34px;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 7px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  background: var(--inset);
+  border-left: 2px solid var(--ink);
+}
+
+/* 每行的取消按钮：窄一点，不抢读数的地方 */
+.cmd-row .cmd-x {
+  height: 18px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.cmd-row.reached { border-left-color: var(--good); }
+.cmd-row.lost { border-left-color: var(--bad); }
+
+.cmd-id {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cmd-row.reached .cmd-id { color: var(--good); }
+.cmd-row.lost .cmd-id { color: var(--bad); }
+
+.cmd-pos,
+.cmd-n,
+.cmd-st {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmd-st { color: var(--ink-3); }
+.cmd-row.reached .cmd-st { color: var(--good); }
+.cmd-row.lost .cmd-st { color: var(--bad); }
+
+.cmd-empty {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.cmd-empty[hidden] { display: none; }
+
+/* --------------------------------------------------- 12c. 打击指令列表 */
+.atk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.atk-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 32px 1fr;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 7px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  background: var(--inset);
+  border-left: 2px solid var(--bad);
+}
+
+.atk-row.done { border-left-color: var(--good); }
+.atk-row.dud { border-left-color: var(--warn); }
+
+.atk-id {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--bad);
+}
+
+.atk-row.done .atk-id { color: var(--good); }
+.atk-row.dud .atk-id { color: var(--warn); }
+
+.atk-tg,
+.atk-n,
+.atk-st {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atk-st { color: var(--ink-3); }
+.atk-row.done .atk-st { color: var(--good); }
+.atk-row.dud .atk-st { color: var(--warn); }
+
+.atk-empty {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.atk-empty[hidden] { display: none; }
+
+/* --------------------------------------------------- 12d. 单机控制列表 */
+.solo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 168px;
+  overflow-y: auto;
+}
+
+.solo-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 38px 40px 40px;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  background: var(--inset);
+  border-left: 2px solid var(--warn);
+}
+
+.solo-id {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.solo-st,
+.solo-bat {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.solo-bat { text-align: right; }
+
+.solo-row .btn {
+  height: 18px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.solo-empty {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.solo-empty[hidden] { display: none; }
+
+/* --------------------------------------------------- 13. 日志 */
+#log {
+  position: fixed;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--log-h);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 12px;
+  overflow: hidden;
+  background: var(--panel);
+  border-top: 1px solid var(--line-3);
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.log-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.log-ts {
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+.log-line.good { color: var(--good); }
+.log-line.warn { color: var(--warn); }
+.log-line.bad { color: var(--bad); }
+
+#log:empty::before {
+  content: '日志 · 按空格开始';
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  color: var(--ink-3);
+}
+
+/* --------------------------------------------------- 14. Toast */
+/* 位置要避开底部居中的 #view-label（它占 log-h + gap + 8px 往上约 20px 高）。
+   原来 toast 的 bottom 是 log-h + 22px，正好压在 view-label 上，
+   弹「指令 C3 · 8 架」时把「SWARM-01 · 俯视战术图 · 单位 m」盖掉一半。 */
+.toast {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: calc(var(--log-h) + var(--gap) + 36px);
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  font-size: 12.5px;
+  color: var(--page);
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .14s linear;
+  white-space: nowrap;
+}
+
+.toast.on { opacity: 1; }
+
+/* --------------------------------------------------- 15. 帮助浮层 */
+.help-modal {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(19, 19, 16, .42);
+}
+
+.help-modal.on { display: flex; }
+
+.help-card {
+  width: min(620px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 18px 20px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line-3);
+  border-radius: 0;
+}
+
+.help-card h3 {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin: 14px 0 7px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.help-card h3:first-child { margin-top: 0; }
+
+.help-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 5px;
+  margin-right: 3px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  text-align: center;
+  color: var(--ink-2);
+  background: var(--panel-hi);
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+}
+
+.help-p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  margin-bottom: 7px;
+}
+
+.help-p.dim { color: var(--ink-3); }
+
+.help-card .btn { margin-top: 12px; }
+
+/* --------------------------------------------------- 16. 窄屏 */
+@media (max-width: 1180px) {
+  :root { --left-w: 296px; --right-w: 300px; }
+  .brand-text { font-size: 13px; }
+}
+
+@media (max-width: 900px) {
+  :root { --left-w: 268px; --right-w: 250px; --gap: 8px; }
+  .module-desc { display: none; }
+  .tel-v { font-size: 15px; }
+}
+
+@media (max-width: 640px) {
+  :root { --left-w: 0px; --right-w: 0px; }
+  #left, #right { display: none; }
+  #scene {
+    left: var(--gap);
+    width: calc(100% - var(--gap) * 2);
+  }
+  .brand-text { display: none; }
+}
+
+/* --------------------------------------------------- 17. 打印 */
+/* 打印只留画布：老师把某一关的态势图打出来当讲义/板书用。
+   横向 A4 是因为战术图是宽的，竖版会把比例尺和图框挤掉。 */
+@page { size: A4 landscape; margin: 8mm; }
+@media print {
+  #topbar, #modbar, #left, #right, #log, .toast, #view-label, .help-modal {
+    display: none !important;
+  }
+  html, body { height: auto; overflow: visible; background: #fff; }
+  #app { height: auto; }
+  #scene {
+    position: static;
+    width: 100%;
+    height: 60vh;
+    margin: 0;
+  }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* --------------------------------------------------- 18. 右栏版式（纸面） */
+/* 右栏和左栏、画布是同一种材料：纸。底 panel、字 ink、线 line-2，
+   语义色只用 good / warn / bad 三支笔 —— 不加底色、不发光、不画扫描线。
+   这一段只留两处版式修补（列表行改 flex、按钮放开宽度），
+   原先那套荧光屏配色和扫描线已整套撤掉。 */
+/* 行内布局改用 flex：原来的固定像素网格装不下「取消」「归队」这些两字按钮，
+   右边的字会被面板边缘切掉。让读数占剩余宽度（min-width:0 才能让省略号生效），
+   按钮自己量宽度。 */
+#right .cmd-row,
+#right .solo-row,
+#right .atk-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 3px;
+}
+
+#right .cmd-row .cmd-id { flex: 0 0 24px; }
+#right .cmd-row .cmd-pos { flex: 0 1 72px; }
+#right .cmd-row .cmd-n { flex: 0 0 32px; }
+#right .cmd-row .cmd-st { flex: 1 1 auto; min-width: 0; }
+
+#right .atk-row .atk-id { flex: 0 0 24px; }
+#right .atk-row .atk-tg { flex: 0 1 60px; }
+#right .atk-row .atk-n { flex: 0 0 32px; }
+#right .atk-row .atk-st { flex: 1 1 auto; min-width: 0; }
+
+#right .solo-row .solo-id { flex: 0 0 30px; }
+#right .solo-row .solo-st { flex: 1 1 auto; min-width: 0; }
+#right .solo-row .solo-bat { flex: 0 0 34px; }
+
+#right .cmd-row .btn,
+#right .solo-row .btn {
+  flex: 0 0 auto;
+  /* .btn-mini 本来是给折叠按钮（一个「−」）设计的正方形 18px，
+     拿去装「取消」「归队」两个字，字就被自己的盒子切掉了。这里放开宽度。 */
+  width: auto;
+  margin-left: 0;
+  white-space: nowrap;
+  padding: 0 5px;
+  height: 17px;
+  font-size: 10px;
+}
+
+#right .panel-title .btn {
+  width: auto;
+  padding: 0 6px;
+}
+
+/* 三块仪器小屏是唯一保留「屏幕」材料的地方：
+   它们是画布（曲线由 js 用琥珀色描出来），底子必须是暗的，否则琥珀线看不见。
+   右栏其余部分全部回到纸面。 */
+#right .instr-cv {
+  background: #131009;
+  border-color: rgba(217, 154, 52, .48);
+}
+/* --------------------------------------------------- 19. 右栏字号（可读性优先） */
+/* 右栏是给人「看读数」的，不是给打印机看的。
+   全部字号在原来基础上放大一档：面板标题 10.5→12、读数 17→21、
+   列表正文 11.5→13、列表里的编号/数值 10.5→12.5。
+   字体变大的同时，几处固定像素宽度（编号列、坐标列）跟着放宽，否则数字会被截成省略号。
+   右栏整体宽度也在令牌里从 320px 调到 356px，给这些字腾地方 —— 画布相应窄 36px，
+   换来的是不用凑近屏幕也能读清读数。 */
+#right .panel-title {
+  font-size: 12px;
+  letter-spacing: .10em;
+}
+
+#right .panel-title .btn {
+  height: 20px;
+  font-size: 11px;
+  padding: 0 8px;
+}
+
+#right .tel-cell { padding: 7px 8px 8px; }
+
+#right .tel-k {
+  font-size: 11px;
+  letter-spacing: .12em;
+}
+
+#right .tel-v {
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+#right .tel-more {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+#right .tel-more b { font-size: 12.5px; }
+
+#right .instr-cv { height: 58px; }
+
+#right .instr-cap { font-size: 11.5px; }
+
+#right .param-k { font-size: 12px; }
+
+#right .param-val {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#right .param { grid-template-columns: 76px 1fr 46px; }
+
+#right .cmd-row,
+#right .atk-row,
+#right .solo-row {
+  font-size: 13px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+#right .cmd-id,
+#right .atk-id,
+#right .solo-id {
+  font-size: 12px;
+}
+
+#right .cmd-pos,
+#right .cmd-n,
+#right .cmd-st,
+#right .atk-tg,
+#right .atk-n,
+#right .atk-st,
+#right .solo-st,
+#right .solo-bat {
+  font-size: 12.5px;
+}
+
+/* 固定列放宽：字大了，原来的 24/72/32 装不下「-140, -170」「还差 187 m」 */
+
+/* 底部那块「SWARM-01 · 俯视战术图 · 单位 m」原来浮在画布下沿，
+   正好压住画布自己画的标题栏和右侧图例。挪到画布与日志条之间那条 20px 的缝里，
+   它本来就是个「视角说明」，待在框外比压在图上合适。 */
+#view-label { bottom: calc(var(--log-h) + 4px); }
+/* 缩到刚好：坐标列 78px 装得下「-140, -170」，间距 4px，剩下的宽度全给状态文字，
+   这样「飞行中 0.1s · 差 478 m」不用被省略号截断。 */
+#right .cmd-row,
+#right .atk-row,
+#right .solo-row { gap: 4px; }
+
+#right .cmd-row .cmd-id { flex: 0 0 26px; }
+#right .cmd-row .cmd-pos { flex: 0 0 78px; }
+#right .cmd-row .cmd-n { flex: 0 0 32px; }
+#right .cmd-row .cmd-st { font-size: 12px; }
+
+#right .atk-row .atk-id { flex: 0 0 26px; }
+#right .atk-row .atk-tg { flex: 0 0 68px; }
+#right .atk-row .atk-n { flex: 0 0 32px; }
+#right .atk-row .atk-st { font-size: 12px; }
+
+#right .solo-row .solo-id { flex: 0 0 40px; }
+#right .solo-row .solo-bat { flex: 0 0 46px; }
+
+#right .cmd-row .btn,
+#right .solo-row .btn {
+  height: 20px;
+  font-size: 11px;
+  padding: 0 7px;
+}
+
+#right .alarm-code { font-size: 12px; }
+
+#right .alarm-msg {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+#right .cmd-empty,
+#right .atk-empty,
+#right .solo-empty,
+#right .alarm-empty {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#right .log-line,
+#right .runs-row { font-size: 12.5px; }
+
+/* ==========================================================================
+   20. 悬浮窗 · boids 权重
+   权重是「边看边拧」的旋钮，不是「事后查阅」的读数，所以它不该待在右栏
+   跟着报表一起滚走 —— 做成浮在地图左下角的小窗，伸手就够得着。
+   默认位置用 CSS 算（跟着左栏宽度与日志条高度走，改布局不用改 JS），
+   一旦用户拖动过，JS 会写入 left/top 并把 bottom 置成 auto。
+   ========================================================================== */
+.float-panel {
+  position: fixed;
+  z-index: 26;
+  left: calc(var(--left-w) + var(--gap) * 2 + 14px);
+  bottom: calc(var(--log-h) + var(--gap) + 58px);
+  width: 236px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-hi);
+  border: 1px solid var(--line-3);
+  box-shadow: 0 2px 0 rgba(18, 18, 14, .12);
+}
+
+.float-panel.dragging { cursor: grabbing; }
+
+.fp-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 4px 0 8px;
+  background: var(--inset);
+  border-bottom: 1px solid var(--line-2);
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+
+.fp-title {
+  font: 600 11px/1 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.fp-grip {
+  font: 400 12px/1 var(--mono);
+  color: var(--ink-3);
+  letter-spacing: -.08em;
+}
+
+.fp-btn {
+  margin-left: auto;
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--ink-2);
+  font: 600 12px/1 var(--sans);
+  cursor: pointer;
+}
+
+.fp-btn:hover { background: var(--panel-hi); }
+
+.fp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px 9px 9px;
+}
+
+.float-panel.collapsed .fp-body { display: none; }
+
+.fp-note {
+  margin: 0;
+  font: 400 10.5px/1.45 var(--sans);
+  color: var(--ink-3);
+}
+
+/* 悬浮窗里的滑杆比右栏更紧凑：窗子要能压在地图上而不盖掉半张图 */
+#panel-weights .weight-params {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+#panel-weights .param {
+  grid-template-columns: 58px 1fr 38px;
+}
+
+#panel-weights .param-k { font-size: 11px; letter-spacing: .02em; }
+
+#panel-weights .param-val { font-size: 12px; }
+
+#panel-weights input[type=range] { height: 16px; }
+
+@media (max-width: 1180px) {
+  .float-panel { width: 210px; bottom: calc(var(--log-h) + var(--gap) + 46px); }
+}
+
+@media print {
+  .float-panel { display: none; }
+}
+
+/* ==========================================================================
+   21. 悬浮窗 · 布局编辑（只在 s11 自由战场出现）
+   编辑器和地图必须同屏：点一下按钮再点地图，落点要立刻看见。
+   所以它也做成浮窗，默认停在地图右下角（和左下角的权重窗相对）。
+   ========================================================================== */
+/* [hidden] 必须能压过 .float-panel 的 display:flex，否则切到 s11 之外也显示 */
+.float-panel[hidden] { display: none; }
+
+.float-layout {
+  left: auto;
+  right: calc(var(--right-w) + var(--gap) * 2 + 14px);
+  bottom: calc(var(--log-h) + var(--gap) + 58px);
+  width: 248px;
+}
+
+/* 编辑 / 试玩切换：试玩态把编辑控件全部收起，只留一行提示 ——
+   免得在试玩时手滑点「加目标」，然后奇怪为什么飞机没反应。 */
+.lay-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.lay-mode .btn {
+  justify-content: center;
+  width: 100%;
+  height: 22px;
+  font-size: 11.5px;
+}
+
+.lay-mode .btn.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+}
+
+.lay-play-note {
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  border-left: 2px solid var(--good);
+  padding-left: 7px;
+}
+
+.lay-play-note b { color: var(--ink); }
+
+#panel-layout.playing .lay-group,
+#panel-layout.playing .lay-tools,
+#panel-layout.playing #lay-problems,
+#panel-layout.playing #lay-empty { display: none; }
+
+/* 点数条：两行，两本账。用满变绿、超了变红——颜色只改数字与那一行的竖线，
+   不整块换底（换底会把整块窗闪一下）。两行等高，是为了让「进攻满了、防守还余」
+   一眼能看出来：这正是「各记各的」要教的事。 */
+.lay-budget {
+  display: grid;
+  gap: 1px;
+  padding-left: 7px;
+  border-left: 2px solid var(--ink-3);
+}
+
+.lay-budget .lb-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font: 600 11.5px/1.5 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.lay-budget .lb-k {
+  font-weight: 400;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.lay-budget .lb-v { color: var(--ink); }
+.lay-budget .lb-row.full .lb-v { color: var(--good); }
+.lay-budget .lb-row.over .lb-v { color: var(--bad); }
+
+/* 无人机调色板两列：四种机型带点数，一行两个不换行 */
+#lay-drones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+#lay-drones .btn {
+  justify-content: center;
+  width: 100%;
+  font-family: var(--mono);
+  letter-spacing: .02em;
+}
+
+.lay-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lay-k {
+  font: 600 10px/1 var(--mono);
+  letter-spacing: .14em;
+  color: var(--ink-3);
+}
+
+.lay-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lay-btns .btn {
+  height: 22px;
+  padding: 0 7px;
+  font-size: 11.5px;
+}
+
+.lay-btns .btn.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+}
+
+.lay-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 2px;
+  border-top: 1px solid var(--line-1);
+}
+
+.lay-tools .btn {
+  height: 22px;
+  padding: 0 7px;
+  font-size: 11.5px;
+}
+
+.lay-problems {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 108px;
+  overflow-y: auto;
+}
+
+.lay-problem {
+  display: flex;
+  gap: 6px;
+  font: 400 11.5px/1.5 var(--sans);
+  color: var(--ink-2);
+  border-left: 2px solid var(--warn);
+  padding-left: 6px;
+}
+
+.lay-problem.err { border-left-color: var(--bad); color: var(--bad); }
+.lay-problem .lay-code { font-family: var(--mono); font-size: 11px; }
+.lay-problem.ok { border-left-color: var(--good); color: var(--good); }
+
+.lay-empty {
+  font: 400 10.5px/1.5 var(--sans);
+  color: var(--ink-3);
+}
+
+@media (max-width: 1180px) {
+  .float-layout { width: 214px; }
+}
+
+@media print {
+  .float-layout { display: none; }
+}
+
+/* ============================================================ 22 对抗计分 */
+/* 左栏是规则，右栏是账本 —— 同一份分值表的两面。
+   比分不靠红绿对撞：纸面上两种饱和色一起出现，会把「工程制图」读成「游戏 HUD」。
+   胜负靠字号、位次和一根实心标尺：领先方先读到，数字大一号。 */
+
+.duel-brief {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line-1);
+}
+.duel-brief[hidden] { display: none; }
+
+.duel-pools {
+  margin: 7px 0 0;
+  font: 400 11.5px/1.55 var(--sans);
+  color: var(--ink-2);
+  padding-left: 7px;
+  border-left: 2px solid var(--line-3);
+}
+.duel-pools b { font: 600 11.5px var(--mono); color: var(--ink); }
+
+.duel-brief-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-1);
+}
+.duel-brief-k {
+  font: 600 10.5px/1.4 var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.duel-brief-t {
+  font: 400 11px/1.4 var(--mono);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.duel-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  margin-top: 7px;
+}
+.duel-col-k {
+  display: block;
+  font: 600 11.5px/1.5 var(--sans);
+  color: var(--ink-2);
+  padding-bottom: 3px;
+  margin-bottom: 3px;
+  border-bottom: 1px solid var(--line-1);
+}
+.duel-list { list-style: none; margin: 0; padding: 0; }
+.duel-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font: 400 11.5px/1.6 var(--sans);
+  color: var(--ink-3);
+}
+.duel-list b {
+  font: 600 11.5px/1.6 var(--mono);
+  color: var(--ink);
+}
+.duel-win {
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-1);
+  font: 400 11.5px/1.6 var(--sans);
+  color: var(--ink-3);
+}
+.duel-win b { color: var(--ink-2); font-weight: 600; }
+
+/* --- 右栏比分板：两栏数字夹一个冒号，底下一条标尺 --- */
+#panel-score[hidden] { display: none; }
+
+.duel-score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 4px;
+}
+.duel-side { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.duel-side-def { align-items: flex-end; text-align: right; }
+.duel-side-k {
+  font: 400 11px/1.4 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.duel-side.lead .duel-side-k { color: var(--ink-2); }
+.duel-side.lead .duel-side-k::before { content: '▲ '; }
+.duel-side-v {
+  font: 600 26px/1.1 var(--mono);
+  color: var(--ink-3);
+  letter-spacing: .01em;
+}
+.duel-side.lead .duel-side-v { color: var(--ink); }
+.duel-side-s {
+  font: 400 11.5px/1.4 var(--sans);
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.duel-sep {
+  font: 400 17px/1 var(--mono);
+  color: var(--line-3);
+  padding-top: 18px;
+}
+
+.duel-meter {
+  position: relative;
+  height: 6px;
+  margin-top: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--inset);
+}
+.duel-meter i {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 50%;
+  background: var(--ink-3);
+}
+.duel-meter-mid {
+  position: absolute;
+  left: 50%; top: -3px; bottom: -3px;
+  width: 1px;
+  background: var(--line-3);
+}
+#panel-score.done .duel-meter i { background: var(--ink); }
+#panel-score.done .duel-status { color: var(--ink-2); }
+
+.duel-status {
+  margin-top: 7px;
+  font: 400 12px/1.5 var(--sans);
+  color: var(--ink-3);
+}

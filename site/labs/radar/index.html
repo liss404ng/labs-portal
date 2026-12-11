@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雷达哨兵 · 环视显示器</title>
+<meta name="description" content="坐上一部警戒雷达的操作位：调门限、点回波起批、判敌我、算虚警。">
+<link rel="stylesheet" href="css/console.css">
+</head>
+<body>
+
+<div class="room" aria-hidden="true">
+  <i class="room-lamp"></i>
+  <i class="room-grain"></i>
+</div>
+
+<div class="cabinet">
+
+  <header class="plate">
+    <i class="rivet rv1" aria-hidden="true"></i>
+    <i class="rivet rv2" aria-hidden="true"></i>
+    <i class="rivet rv3" aria-hidden="true"></i>
+    <i class="rivet rv4" aria-hidden="true"></i>
+
+    <div class="plate-id">
+      <b>警戒雷达 · 圆周扫描显示器</b>
+      <span>雷达哨兵 RADAR SENTINEL · 实验室 04</span>
+      <em>坐进值班位，从一屏回波里认出那条航迹</em>
+    </div>
+
+    <div class="plate-task">
+      <span class="task-k">值班任务</span>
+      <b><span id="lv-no">01</span> · <span id="lv-title">初见回波</span></b>
+      <span class="task-goal" id="lv-goal">起批 T1，判为敌，覆盖率 ≥ 85%</span>
+    </div>
+
+    <div class="plate-sn">
+      <span>值机号 0447</span>
+      <div class="lvl-tabs" id="lvl-tabs" role="tablist" aria-label="关卡">
+        <button type="button" role="tab" class="lv-key is-on" data-lv="0" aria-selected="true">任务 1</button>
+        <button type="button" role="tab" class="lv-key" data-lv="1" aria-selected="false">任务 2</button>
+        <button type="button" role="tab" class="lv-key" data-lv="2" aria-selected="false">任务 3</button>
+        <button type="button" role="tab" class="lv-key" data-lv="3" aria-selected="false">任务 4</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="desk">
+
+    <aside class="wing wing-pw" aria-label="发射机与电源">
+      <h2 class="wing-h"><i>ЩУ-4</i><span>发射机</span></h2>
+
+      <div class="vm" aria-hidden="true">
+        <i class="vm-needle" id="vm-needle"></i>
+        <span class="vm-min">0</span><span class="vm-max">300</span>
+        <span class="vm-u">伏</span>
+      </div>
+
+      <div class="sws">
+        <button type="button" class="sw is-on" id="sw-pwr" aria-pressed="true"><i></i><span>总电</span></button>
+        <button type="button" class="sw is-on" id="sw-fan" aria-pressed="true"><i></i><span>风机</span></button>
+        <button type="button" class="sw is-on" id="sw-ant" aria-pressed="true"><i></i><span>天线</span></button>
+      </div>
+
+      <ul class="wl">
+        <li class="wl-i" id="wl-pw"><b></b><span>高压</span></li>
+        <li class="wl-i" id="wl-em"><b></b><span>发射</span></li>
+        <li class="wl-i" id="wl-fan"><b></b><span>冷却</span></li>
+        <li class="wl-i warn" id="wl-hot"><b></b><span>过热</span></li>
+      </ul>
+
+      <p class="wing-n">波段 <b>L</b><br>脉冲 <b>1.2</b> 微秒<br>扇扫 <b id="wing-rpm">7</b> 圈/分</p>
+
+      <div class="fill-i" aria-hidden="true">
+        <div class="band is-v">
+          <i class="band-t"></i>
+          <ol class="band-k"><li>声</li><li>L</li><li>S</li><li>C</li><li>X</li></ol>
+        </div>
+        <p class="plate-mini"><span>П-12 发射机</span><span>1978 出厂</span><span>校验 2026.11</span></p>
+      </div>
+    </aside>
+
+    <section class="crt" aria-label="显示器">
+
+      <aside class="notes" aria-label="雷达速记：圆屏是电子束扫出来的；亮的新，暗的是余辉；门限是信噪比及格线；一环十公里，外圈读方位。">
+        <span class="notes-strip"><b class="notes-h">速记</b>　　<span class="nseg">圆屏是电子束扫出来的</span><i class="nsep">｜</i><span class="nseg">亮的新，暗的是余辉</span><i class="nsep">｜</i><span class="nseg">门限是信噪比及格线</span><i class="nsep">｜</i><span class="nseg">一环十公里，外圈读方位</span></span>
+      </aside>
+
+      <div class="tube-wrap">
+        <div class="dial" aria-hidden="true">
+          <i class="dial-needle" id="dial-needle"></i>
+        </div>
+
+        <div class="mask">
+          <div class="tube" id="tube">
+            <canvas id="scope" role="img"
+                    aria-label="平面位置显示器：距离圈、方位刻度、回波与航迹"></canvas>
+            <i class="raster" aria-hidden="true"></i>
+            <i class="curv" aria-hidden="true"></i>
+            <i class="fleck" aria-hidden="true"></i>
+          </div>
+        </div>
+
+        <span class="mask-tag tl">方位 000</span>
+        <span class="mask-tag tr" id="bz-rng">量程 40 公里</span>
+        <span class="mask-tag bl" id="bz-mode">慢扫 · 6.7 圈/分</span>
+        <span class="mask-tag br">每环 10 公里</span>
+      </div>
+
+      <div class="counter-row">
+        <div class="odo">
+          <span>圈数</span>
+          <b id="m-sweep">000</b>
+        </div>
+        <div class="odo">
+          <span>门限</span>
+          <b id="m-thr-o">8.0</b>
+        </div>
+        <div class="odo">
+          <span>用时</span>
+          <b id="m-clock-o">00:00</b>
+        </div>
+        <div class="odo">
+          <span>量程</span>
+          <b id="od-rng">40</b>
+        </div>
+        <div class="knob-sm" id="brt-knob" role="slider" tabindex="0"
+             aria-label="屏幕亮度" aria-valuemin="0" aria-valuemax="10" aria-valuenow="6">
+          <i class="knob-sm-face" id="brt-face"><i class="knob-sm-ptr"></i></i>
+          <em>亮度</em>
+        </div>
+      </div>
+
+    </section>
+
+    <aside class="rack" aria-label="操作台">
+
+      <section class="mod mod-thr">
+        <h2><i class="tag">01</i><span>检测门限</span><em>看清楚多少</em></h2>
+
+        <div class="thr-body">
+          <div class="knob" id="thr-knob" role="slider" tabindex="0"
+               aria-label="检测门限（分贝）" aria-valuemin="0" aria-valuemax="16" aria-valuenow="8">
+            <i class="knob-ring" aria-hidden="true"></i>
+            <i class="knob-face"><i class="knob-knurl"></i><i class="knob-pointer"></i></i>
+            <i class="knob-cap"></i>
+          </div>
+
+          <div class="thr-read">
+            <div class="thr-num"><b id="thr-val">8.0</b><span>分贝</span></div>
+            <div class="thr-scale" aria-hidden="true">
+              <i class="thr-mark" id="thr-mark"></i>
+              <span>0</span><span>4</span><span>8</span><span>12</span><span>16</span>
+            </div>
+            <div class="thr-line">
+              <span>每圈约 <b id="thr-noise">0</b> 个噪声点</span>
+              <span class="thr-hint" id="thr-hint">屏面干净</span>
+            </div>
+            <div class="thr-bar" aria-hidden="true"><i id="thr-bar-fill"></i></div>
+            <div class="thr-line">
+              <span>突防目标余量 <b id="thr-margin">—</b> dB</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="thr-tip">往<b>左</b>拧：远处弱目标也看得见，但满屏雪花，容易误起批。<br>往<b>右</b>拧：屏面干净，远处的弱目标直接消失。</p>
+      </section>
+
+      <section class="mod mod-trk">
+        <h2><i class="tag">02</i><span>航迹表</span><em>你抓到的目标</em></h2>
+        <div class="trk-head" aria-hidden="true">
+          <span>№</span><span>类别</span><span>方位 / 距离 / 速度</span><span>判性</span>
+        </div>
+        <div class="trk-list" id="trk-list"></div>
+        <p class="trk-empty" id="trk-empty">还没有航迹。<br>亮起来的点，按一下起一批。</p>
+
+        <dl class="trk-legend">
+          <div><dt><i class="lg lg-tgt"></i></dt><dd>目标回波<em>亮三圈</em></dd></div>
+          <div><dt><i class="lg lg-noise"></i></dt><dd>噪声雪花<em>每圈换位置</em></dd></div>
+          <div><dt><i class="lg lg-iff"></i></dt><dd>友军应答<em>起批即判友</em></dd></div>
+          <div><dt><i class="lg lg-trk"></i></dt><dd>航迹波门<em>三圈跟丢即撤销</em></dd></div>
+        </dl>
+      </section>
+
+      <section class="mod mod-gun" id="mod-gun" hidden>
+        <h2><i class="tag">03</i><span>高炮指挥仪</span><em>解算与开炮</em></h2>
+
+        <div class="gun-head">
+          <span class="out-k">交火目标<em>点航迹行选中</em></span>
+          <b class="gun-tgt" id="gun-tgt">未选</b>
+        </div>
+
+        <dl class="gun-data">
+          <div><dt>距离</dt><dd id="gun-r">—</dd></div>
+          <div><dt>速度</dt><dd id="gun-v">—</dd></div>
+          <div><dt>提前量</dt><dd id="gun-lead">—</dd></div>
+          <div><dt>飞行</dt><dd id="gun-tf">6.0 秒</dd></div>
+        </dl>
+
+        <div class="gun-ammo">
+          <span class="out-k">弹量</span>
+          <b class="ammo-dots" id="gun-ammo" aria-label="剩余弹量"></b>
+          <i class="out-bar"><i id="gun-reload"></i></i>
+        </div>
+
+        <p class="gun-state" id="fire-state">击发：等航迹判敌</p>
+
+        <dl class="gun-stat">
+          <div><dt>击落</dt><dd id="gun-kills">0</dd></div>
+          <div><dt>用弹</dt><dd id="gun-fired">0</dd></div>
+          <div><dt>漏放</dt><dd id="gun-leaked">0</dd></div>
+          <div><dt>虚警</dt><dd id="gun-fa">0</dd></div>
+        </dl>
+      </section>
+
+      <section class="mod mod-out">
+        <h2><i class="tag">04</i><span>读数</span><em>这一班的成绩</em></h2>
+
+        <div class="out-grid">
+          <div class="out-cell out-wide">
+            <span class="out-k">覆盖率<em>跟上了多少圈</em></span>
+            <b class="out-v" id="m-cov">0%</b>
+            <i class="out-bar"><i id="m-cov-bar"></i></i>
+          </div>
+          <div class="out-cell">
+            <span class="out-k">虚警<em>抓错的次数</em></span>
+            <b class="out-v" id="m-fa">0</b>
+          </div>
+          <div class="out-cell">
+            <span class="out-k">航迹数</span>
+            <b class="out-v" id="m-tracks">0</b>
+          </div>
+        </div>
+
+        <div class="lamps" aria-hidden="true">
+          <i class="lamp" id="lamp-pw"><b></b><span>电源<em>开机</em></span></i>
+          <i class="lamp" id="lamp-emit"><b></b><span>发射<em>波束</em></span></i>
+          <i class="lamp" id="lamp-lock"><b></b><span>锁定<em>捕到目标</em></span></i>
+          <i class="lamp warn" id="lamp-warn"><b></b><span>告警<em>虚警上升</em></span></i>
+        </div>
+
+        <div class="keys">
+          <button type="button" class="key key-run" id="btn-run"><b>开始</b><em>暂停 / 继续</em></button>
+          <button type="button" class="key" id="btn-reset"><b>重来</b><em>本关复位</em></button>
+          <button type="button" class="key key-icon" id="btn-learn" aria-label="雷达小课堂"><b>课</b><em>小课堂</em></button>
+          <button type="button" class="key key-icon" id="btn-help" aria-label="操作说明"><b>?</b><em>说明</em></button>
+        </div>
+      </section>
+
+    </aside>
+
+    <aside class="wing wing-fire" id="wing-fire" aria-label="高炮击发台">
+
+      <h2 class="wing-h"><i>ОГОНЬ</i><span>击发</span></h2>
+
+      <ul class="chain" aria-label="射击链三灯">
+        <li class="chain-i" id="ch-lock"><b></b><span>跟踪</span></li>
+        <li class="chain-i" id="ch-solv"><b></b><span>诸元</span></li>
+        <li class="chain-i" id="ch-arm"><b></b><span>授权</span></li>
+      </ul>
+
+      <button type="button" class="guard" id="guard" aria-pressed="false" aria-label="保险盖：提起后才能击发">
+        <i class="guard-bar"></i>
+        <span class="guard-t">保险盖</span>
+      </button>
+
+      <button type="button" class="mush" id="btn-fire" disabled aria-label="击发按钮">
+        <i class="mush-cap"></i>
+        <span class="mush-t">击发</span>
+      </button>
+      <p class="mush-hint" id="fire-hint">先判敌</p>
+
+      <div class="belt" id="belt" aria-hidden="true">
+        <i></i><i></i><i></i><i></i>
+      </div>
+      <i class="reload" aria-hidden="true"><i id="fire-reload"></i></i>
+
+      <p class="wing-n" id="fire-note">判敌 → 提盖<br>→ 压钮</p>
+
+      <dl class="shtab fill-i">
+        <div><dt>弹种</dt><dd>曳光杀伤榴弹</dd></div>
+        <div><dt>引信</dt><dd>触发</dd></div>
+        <div><dt>初速</dt><dd>1000 米/秒</dd></div>
+        <div><dt>射高</dt><dd>≤ 4000 米</dd></div>
+        <div><dt>射界</dt><dd>0–85°</dd></div>
+        <div><dt>弹重</dt><dd>0.9 公斤</dd></div>
+      </dl>
+    </aside>
+
+  </main>
+
+  <footer class="foot">
+    <div class="ticker">
+      <span class="tk-k">值班记录</span>
+      <span class="tk-text" id="tk-text">波束已启动 —— 盯住那条会走直线的回波</span>
+    </div>
+
+    <div class="film">
+      <span class="film-k">回放<em id="film-label">实时 · 第 000 圈</em></span>
+      <div class="film-track" id="film-track" role="group" aria-label="每圈存一格，点一格回放"></div>
+      <button type="button" class="key key-live" id="btn-live"><b>回到实时</b><em>退出回放</em></button>
+    </div>
+  </footer>
+
+</div>
+
+<!-- 第一次进来：三步上手 -->
+<div class="layer" id="layer-guide" hidden>
+  <div class="sheet sheet-guide" role="dialog" aria-modal="true" aria-labelledby="guide-h">
+    <span class="sheet-kicker">第一次坐这个位置 · 三十秒上手</span>
+    <h3 id="guide-h">你只需要做三件事</h3>
+    <ol class="steps">
+      <li>
+        <i>1</i>
+        <div>
+          <b>看亮线</b>
+          <p>一条亮线正绕着屏转，它扫过的地方才"被看见"。绿点是回波，越亮越新；暗绿小点是噪声，每圈都换地方。</p>
+        </div>
+      </li>
+      <li>
+        <i>2</i>
+        <div>
+          <b>点一下亮起来的点</b>
+          <p>那就是<b>起批</b>：告诉机器"盯住它"，之后每圈它都会自动跟上，变成一条航迹。余辉太老的点点不动。</p>
+        </div>
+      </li>
+      <li>
+        <i>3</i>
+        <div>
+          <b>在右栏判敌我</b>
+          <p>航迹表每行有三个小键：<b>敌</b> / <b>友</b> / <b>？</b>。起批晚、跟丢了，评分就掉——所以越早发现越好。</p>
+        </div>
+      </li>
+    <li id="guide-step4" hidden>
+        <i>4</i>
+        <div>
+          <b>炮关：判完敌再开火</b>
+          <p>判成<b>敌</b>的航迹要再等两圈，机器才解得出提前量：屏上画出箭头、右翼「诸元」「跟踪」两盏链灯亮起。然后<b>提起保险盖</b>，压下面那颗<b>红色大钮</b>（或按空格）。四发弹，装填五秒。</p>
+        </div>
+      </li>
+    </ol>
+    <p class="sheet-note">右边那颗大旋钮是<b>检测门限</b>，整台机器上唯一真正要你拿主意的地方：拧低看得远但满屏噪声，拧高屏面干净但弱目标消失。</p>
+    <div class="sheet-btns">
+      <button type="button" class="key" id="btn-guide-learn"><b>先看小课堂</b><em>多花一分钟</em></button>
+      <button type="button" class="key key-hot" data-close><b>开始值班</b><em>我懂了</em></button>
+    </div>
+  </div>
+</div>
+
+<!-- 雷达小课堂 -->
+<div class="layer" id="layer-learn" hidden>
+  <div class="sheet sheet-learn" role="dialog" aria-modal="true" aria-labelledby="learn-h">
+    <span class="sheet-kicker">雷达小课堂</span>
+    <h3 id="learn-h">五个问题，看懂这台机器</h3>
+    <div class="learn-grid">
+      <article>
+        <h4>雷达怎么"看见"东西？</h4>
+        <p>天线发射一束很短的电磁波，撞上飞机、船、雨团就反弹回来。机器记下"什么时候回来"和"从哪个方向回来"，就能算出一串<b>距离 + 方位</b>——这就是屏幕上那个点。</p>
+        <p>波束绕着转一圈叫做一<b>圈</b>，这台机器 9 秒转一圈。屏幕上所有点都是"上一圈刚被照到"的记忆。</p>
+      </article>
+      <article>
+        <h4>为什么满屏雪花？</h4>
+        <p>回来的一点点能量都算一次"回波"：海面、云、鸟、甚至电路热噪声都会回一点点。机器设一道<b>门限</b>（单位分贝），比它弱的直接扔掉。</p>
+        <p>门限越低，扔掉的越少——远处的小目标留下了，噪声也留下了。这就是右边那颗旋钮要权衡的东西。</p>
+      </article>
+      <article>
+        <h4>什么是"起批"？</h4>
+        <p>单个点没有意义：可能是飞机，也可能是一朵浪花。操作员挑一个点按下<b>起批</b>，机器就把这个点记成一条<b>航迹</b>，下一圈在附近找最近的点续上，连成一串就有了方向和速度。</p>
+        <p>三圈都对不上，这条航迹就撤销；如果当初是从噪声起的批，会记一次<b>虚警</b>。</p>
+      </article>
+      <article>
+        <h4>两架靠近时，机器会换跟</h4>
+        <p>波门只挑"最近的点"：两架目标擦肩而过，谁的亮点先落进另一条航迹的波门，航迹就跟谁走。换跟那一刻，航迹上的 敌 / 友 标签不会自动清空 —— 机器只认点，不认人。</p>
+        <p>值班记录里出现"T2 改跟 CIV-88"这种行，就回头看一眼判性：标签要是贴在错的目标上，判据会当场打叉。</p>
+      </article>
+      <article>
+        <h4>覆盖率怎么算？</h4>
+        <p>目标第一次在屏上冒出回波之后，理想情况是每一圈都被你的航迹跟住。真跟住的圈数 ÷ 该跟住的圈数，就是<b>覆盖率</b>。</p>
+        <p>所以"早点起批"和"别跟丢"同样重要：晚一圈就少一分，跟丢一圈也少一分。</p>
+      </article>
+    </div>
+    <div class="sheet-btns"><button type="button" class="key key-hot" data-close><b>明白了</b><em>开始值班</em></button></div>
+  </div>
+</div>
+
+<!-- 操作说明 -->
+<div class="layer" id="layer-help" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="help-h">
+    <h3 id="help-h">这台机器的读法</h3>
+    <div class="sheet-cols">
+      <div>
+        <p><b>屏上有什么</b>　距离圈每格 10 公里；外环数字是方位，000 在正上（北）。亮线是波束，后面拖着的渐淡扇面是余辉。</p>
+        <p><b>回波</b>　亮的绿点是目标回波，越亮越新（留三圈）；暗绿小点是噪声，下一圈就换地方；环形标记是友军应答。</p>
+        <p><b>起批</b>　点一块回波就起一条航迹，之后每圈自动找最近的点跟上。余辉超过两圈的点批不了。</p>
+      </div>
+      <div>
+        <p><b>判性</b>　航迹行里点 敌 / 友；有友军应答的航迹起批时自动判友。判错了可以重点。</p>
+        <p><b>虚警</b>　拿噪声起了批、三圈内没跟上，就记一次虚警（告警灯亮）。及时撤销不计。</p>
+        <p><b>回放</b>　点底部胶片条回到任意一圈，画面冻结重画；点「回到实时」或按 Esc 恢复。</p>
+        <p><b>开火</b>　判敌后等机器解出提前量，屏上箭头一亮就<b>提起保险盖</b>、压红色击发钮（空格同效）。四发弹，装填五秒。</p>
+        <p><b>键位</b>　空格 暂停 / 继续（有炮的任务里 = 击发），R 重来，← → 逐圈，1 / 2 / 3 / 4 换任务，? 说明。</p>
+      </div>
+    </div>
+    <p class="sheet-note">门限是这台机器上唯一真正要你做决定的东西：<b>抬高</b>屏面干净，但远端弱目标一起消失；<b>压低</b>看得远，噪声铺满屏。</p>
+    <div class="sheet-btns"><button type="button" class="key" data-close><b>知道了</b><em>收起来</em></button></div>
+  </div>
+</div>
+
+<div class="layer" id="layer-end" hidden>
+  <div class="sheet sheet-end" role="dialog" aria-modal="true" aria-labelledby="end-h">
+    <span class="stamp" id="end-stamp">任务达成</span>
+    <h3 id="end-h" class="end-h">01 · 初见回波</h3>
+    <ul class="end-goals" id="end-goals"></ul>
+    <div class="end-stats" id="end-stats"></div>
+    <div class="sheet-btns">
+      <button type="button" class="key" id="btn-again"><b>再来一遍</b><em>重打本关</em></button>
+      <button type="button" class="key key-hot" id="btn-next"><b>下一关</b><em>换任务</em></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<noscript><p class="noscript">这台仪器需要 JavaScript。</p></noscript>
+
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/scope.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV-08 飞行甲板 · 黎明出动</title>
+<link rel="stylesheet" href="css/deck.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-ship">CV-08</span>
+      <span class="brand-sub">飞行甲板作业</span>
+      <!-- 版本角标：文字由 js/app.js 里的 VERSION 写进来，这里只留空壳。
+           顶栏、帮助弹窗、页面标题共用同一个常量，改版本只改那一处。 -->
+      <span class="brand-ver" id="brand-ver"></span>
+    </div>
+    <div class="mission">
+      <span id="mission-no">C01</span>
+      <span id="mission-name">黎明出动</span>
+    </div>
+    <div class="clock" id="mission-clock">T+00:00</div>
+    <div class="top-actions">
+      <select id="sel-level" class="sel" aria-label="选择关卡">
+        <option value="c01">C01 黎明出动</option>
+        <option value="c02">C02 回收窗口</option>
+        <option value="c03">C03 交替甲板</option>
+        <option value="c04">C04 夜间回收</option>
+        <option value="c05">C05 重载波次</option>
+        <option value="c06">C06 带伤作业</option>
+        <option value="c07">C07 打击包</option>
+        <option value="c08">C08 空中警戒</option>
+        <option value="c09">C09 循环出动</option>
+        <option value="c10">C10 毕业考</option>
+        <option value="c11">C11 自由战役</option>
+      </select>
+      <button id="btn-run" class="btn on" type="button">开始</button>
+      <button id="btn-reset" class="btn" type="button">重置</button>
+      <select id="sel-speed" class="sel" aria-label="仿真速度">
+        <option value="1">1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+      <!-- 课件与本实验室配套：课上先过一遍算法，再进这里动手 -->
+      <a id="btn-course" class="btn" href="course/index.html" title="三年级算法课件：从一架飞机到四架飞机">课件</a>
+      <button id="btn-help" class="btn" type="button">帮助</button>
+      <span id="hud-fps" class="fps">-- fps</span>
+    </div>
+  </header>
+
+  <div id="body">
+    <aside id="left">
+      <section class="panel" id="panel-task">
+        <div class="panel-head"><span>任务简报</span><span id="brief-no">C01</span></div>
+        <h1 id="task-title">黎明出动</h1>
+        <p id="task-subtitle">整备并放飞四架战斗机</p>
+        <div class="brief-meta">
+          <span>难度 <b id="brief-diff">基础</b></span>
+          <span>时限 <b id="brief-min">6 分钟</b></span>
+          <span>甲板 <b id="brief-deck">CV-08</b></span>
+        </div>
+        <!-- 目标写在简报正下方，不放在启动程序之后。
+             七步程序 + 出动进度条把左栏撑得比窗口高，目标那一行会正好落在折线以下：
+             1366 下只看得见上半句，C08 的两行版本连「已放 2 / 3」都读不到。
+             它是全场唯一需要一直看见的一句话，所以位置要比「步骤」更靠上。 -->
+        <p id="task-goal-hint" class="goal-hint">目标：在 6 分钟内放飞全部 4 架飞机。</p>
+
+        <div class="panel-sub">启动程序</div>
+        <ol id="task-steps" class="task-steps"></ol>
+      </section>
+
+      <!-- 简报正文 / 本关要点 / 想一想 已经搬到 #dock 里（见文件末尾）。
+           左栏只留「一直要看」的四样：标题、指标、目标、程序。
+           C09 的正文 166 字加上要点 72 字，靠缩字号压不进 506 px，只能搬家。
+           节点 id 一个没改，resetWorld / applyPhaseUI 照旧按 id 写入，JS 不用动。 -->
+
+      <!-- 报警已经搬到底栏最右（见文件末尾 #dock-side）。
+           左栏至此只剩「任务简报」一块：1366×800 下左栏只有 506 px 高，
+           简报本身的标题 + 指标 + 目标 + 七步程序就要 371~536 px，
+           再多挂任何一块都得滚动。 -->
+    </aside>
+
+    <main id="center">
+      <!-- 状态带：原来长在右栏顶上的「遥测」整块搬到这里，贴在甲板图上沿。
+           右栏宽度只有 352，四个数加事故/待整备/拦阻索要吃掉 110 px 高度，
+           选中卡的信息区和按钮就被挤到折叠线以下。
+           放到画布正上方之后：眼睛在甲板和数字之间不用来回跳，
+           右栏只剩「现在该做什么」和「选中的这架飞机」两件事。 -->
+      <div id="status-bar">
+        <span class="sb-cap" id="tel-title">甲板遥测</span>
+        <span class="sb-state" id="deck-state">正常</span>
+        <div class="sb-cells">
+          <span class="tel-cell" id="cell-launched"><span class="tel-k" id="tel-launched-k">已放飞</span><b class="tel-v" id="tel-launched">0 / 4</b></span>
+          <span class="tel-cell" id="cell-ready"><span class="tel-k" id="tel-ready-k">可出动</span><b class="tel-v" id="tel-ready">0</b></span>
+          <span class="tel-cell" id="cell-deck"><span class="tel-k">甲板/机库</span><b class="tel-v" id="tel-deck">3 / 1</b></span>
+          <span class="tel-cell" id="cell-time"><span class="tel-k">任务时间</span><b class="tel-v" id="tel-time">06:00</b></span>
+        </div>
+      </div>
+      <div id="scene-wrap">
+        <canvas id="scene" aria-label="CV-08 飞行甲板俯视图"></canvas>
+        <!-- 编队选择：只在 C11 自由战役出现，且只在开局/换编队时展开。
+             做成浮层而不是常驻面板，是因为它每个回合只被读一次；
+             常驻一块会从甲板图上再割走一条，而甲板图是这一关最该看的地方。
+             三张卡片的文案全部来自 level11.js 的 squadrons，界面不写死编队。 -->
+        <div id="squad-overlay" class="squad-overlay" hidden>
+          <div class="squad-card-box">
+            <div class="squad-head">
+              <span class="squad-cap">自由战役 · 选择编队</span>
+              <span class="squad-sub">编队只决定手里的牌，不改变波次节奏</span>
+            </div>
+            <div id="squad-list" class="squad-list"></div>
+            <div class="squad-foot">
+              <span id="squad-note" class="squad-note"></span>
+              <button id="btn-squad-start" class="btn on" type="button">以这套编队开始</button>
+            </div>
+          </div>
+        </div>
+        <!-- 通话弹窗：舰桥通话不再只是屏底一行，关键点上会弹一张卡，
+             说一句、点「收到」继续。做成弹窗而不是常驻，是因为剧情只在
+             「这一刻」有用；摊在屏上就一直占着甲板图的注意力。
+             弹窗开着时任务计时冻结——读台词不该花任务时间。
+             开场那条（t = 0）停着等人，后面几条 7 秒自动收，不打断操作。 -->
+        <div id="dlg-overlay" class="dlg-overlay" hidden>
+          <div class="dlg-box">
+            <div class="dlg-head">
+              <span class="dlg-k" id="dlg-who">塔台</span>
+              <span class="dlg-cap">舰桥通话</span>
+              <span class="dlg-n" id="dlg-n">0 / 0</span>
+            </div>
+            <p class="dlg-line" id="dlg-line">—</p>
+            <div class="dlg-foot">
+              <button id="btn-dlg-skip" class="btn small" type="button">跳过</button>
+              <button id="btn-dlg-next" class="btn on" type="button">收到</button>
+            </div>
+          </div>
+        </div>
+        <div id="view-label">CV-08 · 第 3 甲板 · 俯视</div>
+        <div id="op-hint">点击飞机选择 · 点击站位下达指令</div>
+        <!-- 事件日志浮窗：原来是底栏的一整条，1366 下那 104 px 是从画布和
+             右栏身上割下来的，而日志真正被读的时候只占一局的几分钟。
+             改成浮窗之后底栏整条撤掉（空情关除外，那里底栏留给雷达），
+             画布多出 104 px。
+             默认「收起」：只剩一行标题和一个「最后一条」，压在图上沿左侧
+             的空白海面上。日志是复盘时才读的东西，不该常驻占着甲板；
+             但最后一条得一直看得见——「清空尾流区」「复飞」这类提示
+             是要当下反应的，藏起来就白提示了。
+             为什么浮在画布里而不是右栏：右栏只有 352 px，选中卡和按钮已经排满。 -->
+        <div id="log-float" class="log-float collapsed">
+          <div class="lf-head" id="log-head">
+            <span class="lf-cap">事件日志</span>
+            <span class="lf-count" id="log-count">0</span>
+            <span class="lf-last" id="log-last">等待开始</span>
+            <button id="log-toggle" class="lf-btn" type="button">展开</button>
+          </div>
+          <div class="log-wrap">
+            <div id="log-list" class="log-list"></div>
+          </div>
+        </div>
+      </div>
+      <!-- 编队条：每一架飞机的呼号、状态、油量，点一下就选中。
+           它是「动态 UI」而不是又一块静态面板——飞机一动它就跟着变，
+           选中哪架哪一格亮起来。原来这些信息只散落在画布上的小标签里，
+           要一格格找；现在排成一横排贴在甲板图下面，扫一眼就知道谁在等谁在飞。
+           为什么不浮在画布里：甲板是斜的，右端正好是弹射位和最忙的那片区域，
+           压上去等于把最该看的地方遮住了。 -->
+      <div id="hud-air" class="hud-air"></div>
+      <div id="deck-strip">
+        <span><i class="k-fuel"></i>加油位</span>
+        <span><i class="k-arm"></i><span id="strip-arm-txt">挂弹位</span></span>
+        <span><i class="k-cat"></i>弹射位</span>
+        <span><i class="k-elev"></i>升降机</span>
+        <span><i class="k-blast"></i>尾流危险区</span>
+        <span id="strip-recover" hidden><i class="k-recover"></i>着舰区 / 拦阻索</span>
+      </div>
+      <!-- 夜间关的灯光条：只在 C04 出现。灯光是整块甲板的属性，
+           不属于某一架飞机，所以不进右栏的选中卡，直接贴在甲板图下面。 -->
+      <div id="light-bar" hidden>
+        <span class="lb-cap">灯光</span>
+        <button id="btn-optics" class="btn small" type="button">助降灯</button>
+        <span class="lb-sep"></span>
+        <button id="btn-deck-off" class="btn small" type="button">照明 全关</button>
+        <button id="btn-deck-dim" class="btn small" type="button">照明 暗</button>
+        <button id="btn-deck-full" class="btn small" type="button">照明 亮</button>
+        <span id="light-state" class="lb-state">--</span>
+      </div>
+      <!-- 波次条：只在波次关出现。窗口是整关的时间骨架，不是某一架飞机的属性，
+           所以和灯光条一样贴在甲板图下面，而不是塞进右栏。
+           里面的格子按本关 waves 的条数动态生成（C05 两波、C07 两波、
+           以后多波任务包也是同一段代码），不写死在 HTML 里。 -->
+      <div id="wave-bar" hidden>
+        <span class="lb-cap">波次</span>
+        <span id="wave-slots" class="wave-slots"></span>
+        <span id="wave-state" class="lb-state">--</span>
+      </div>
+      <!-- 损管条：只在 C06 出现。火点是整关的公共状态，不属于某一架飞机，
+           和灯光条、波次条一样贴在甲板图下面。 -->
+      <div id="fire-bar" hidden>
+        <span class="lb-cap">损管</span>
+        <button id="btn-fire-1" class="btn small fire-btn" type="button" hidden>--</button>
+        <button id="btn-fire-2" class="btn small fire-btn" type="button" hidden>--</button>
+        <button id="btn-fire-3" class="btn small fire-btn" type="button" hidden>--</button>
+        <button id="btn-fire-4" class="btn small fire-btn" type="button" hidden>--</button>
+        <button id="btn-fire-5" class="btn small fire-btn" type="button" hidden>--</button>
+        <span id="fire-state" class="lb-state">--</span>
+      </div>
+    </main>
+
+    <aside id="right">
+      <!-- 右栏只剩两件事：「现在该做什么」（横幅）和「选中的这架飞机」。
+           遥测整块搬到画布上沿的状态带里，报警在左栏，日志在底部。
+           腾出来的高度全部给选中卡，燃油、挂弹和 12 个操作按钮终于能一屏放下。 -->
+      <section class="panel" id="panel-telemetry">
+        <div class="banner" id="tel-banner"><i class="dot"></i><span id="tel-banner-text">点「开始」或按空格</span></div>
+        <!-- 事故 / 待整备 / 拦阻索留在右栏、不并进画布上沿的状态带：
+             那三个是「要出事了吗」的读数，注意力本来就在这条横幅上；
+             并进状态带会把整条撑到两行，四个主数字反而被挤散。 -->
+        <div class="sb-more" id="tel-more">
+          <span>事故 <b id="tel-incidents">0</b></span>
+          <span>待整备 <b id="tel-servicing">0</b></span>
+          <span id="tel-wire-row" hidden>拦阻索 <b id="tel-wire">就绪</b></span>
+        </div>
+        <!-- 出动/回收进度搬回右栏：遥测挪到画布上沿之后，这块面板从 254 px
+             降到只剩一条横幅，空出来的高度正好装它。
+             它读的是「每一架走到哪一步」，属于纵向列表，跟选中卡一起看才顺；
+             留在左栏会被七步程序挤到折叠线以下。 -->
+        <div class="instr-stack">
+          <div id="instr-bars" class="instr-bars"></div>
+          <div id="instr-cap" class="instr-cap">出动进度</div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-select">
+        <div class="panel-head"><span>选中飞机</span><span id="sel-tag">--</span></div>
+        <!-- 上半截信息可滚，下半截按钮固定：右栏高度只有 500 px 上下，
+             按钮跟着信息一起滚就会掉到折叠线以下，用户根本点不到「放飞」 -->
+        <div class="sel-scroll">
+          <div id="sel-empty" class="empty">点击甲板上的飞机，或点击报警条目定位。</div>
+          <div id="sel-card" hidden>
+            <div class="sel-title"><b id="sel-name">游隼 01</b><span id="sel-type">FA-08「游隼」</span></div>
+            <div class="sel-state" id="sel-state">停放</div>
+            <div class="sel-bars">
+              <div class="bar-row"><span>燃油</span><div class="bar"><i id="sel-fuel-bar"></i><span class="fuel-mark" id="sel-fuel-tick"></span></div><b id="sel-fuel">15%</b></div>
+              <div class="bar-row"><span id="sel-ord-k">挂弹</span><div class="ord" id="sel-ord"></div><b id="sel-ord-n">0 / 2</b></div>
+            </div>
+            <!-- 油耗读数：只在空中出现。写「每秒掉多少」而不是再画一条曲线——
+                 油量条本身是存量，玩家真正缺的信息是「照这个速度还能撑几秒」，
+                 这一行就是把存量换算成剩余时间。地面状态整行不显示。 -->
+            <div class="sel-fuel-sub" id="sel-fuel-sub" hidden></div>
+          </div>
+        </div>
+        <!-- 没选中飞机时整块操作区都收起来：只剩一排灰按钮和一句提示，
+             看上去像「已经选好了」，反而让人以为可以点 -->
+        <div id="sel-ops">
+        <div class="sel-actions">
+          <button id="act-fuel" class="btn small" type="button">加油</button>
+          <button id="act-arm" class="btn small" type="button">挂弹</button>
+          <button id="act-cat1" class="btn small" type="button">弹射位 1</button>
+          <button id="act-cat2" class="btn small" type="button">弹射位 2</button>
+          <button id="act-cat3" class="btn small" type="button">弹射位 3</button>
+          <button id="act-launch" class="btn small primary" type="button">放飞</button>
+          <button id="act-fold" class="btn small" type="button" hidden>折起机翼</button>
+          <button id="act-intercept" class="btn small" type="button" hidden>拦截</button>
+          <button id="act-elev" class="btn small" type="button">提上甲板</button>
+          <button id="act-approach" class="btn small primary" type="button" hidden>允许进场</button>
+          <button id="act-recall" class="btn small" type="button" hidden>返航</button>
+          <button id="act-waveoff" class="btn small" type="button" hidden>复飞</button>
+          <button id="act-wire" class="btn small" type="button" hidden>重设拦阻索</button>
+        </div>
+        <p id="sel-hint" class="sel-hint">整备完成后滑行至弹射器。</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- 底栏只剩雷达屏，而且只有空情关才显示。
+       事件日志已经浮到画布上（见 #log），所以其余关卡这一条整条不存在，
+       画布直接吃到窗口底边——那 104 px 本来就是从画布和右栏身上割下来的。 -->
+  <footer id="dock">
+    <div id="radar" class="radar" hidden>
+      <div class="radar-head">
+        <span class="rh-name" id="radar-name">空情显示器</span>
+        <span id="radar-mode">4 扇区 × 3 环</span>
+        <span class="rh-tag">PPI · 北向上</span>
+        <!-- 中继状态：这一关唯一会随时间变化的读数。
+             它决定「换方向」是 9 秒还是 4 秒，也就是这一关的题眼本身，
+             所以放在表头而不是塞进右边的读数格（那里没有空位了）。 -->
+        <span id="radar-relay" class="rh-relay">无中继</span>
+      </div>
+      <div class="radar-body">
+        <div class="radar-screen">
+          <canvas id="radar-cv" width="280" height="280" aria-label="空情雷达"></canvas>
+        </div>
+        <div class="radar-side">
+          <div class="rs-grid">
+            <div class="rs-row"><span class="rs-k">友机</span><b id="radar-friend">0</b></div>
+            <div class="rs-row"><span class="rs-k">敌机</span><b id="radar-foe">0</b></div>
+            <div class="rs-row"><span class="rs-k">击落</span><b id="radar-kill">0</b></div>
+            <div class="rs-row"><span class="rs-k">突防</span><b id="radar-leak">0 / 2</b></div>
+            <div class="rs-row"><span class="rs-k">威胁</span><b id="radar-threat">低</b></div>
+            <div class="rs-row"><span class="rs-k">扫描</span><b id="radar-rate">1.5 s/圈</b></div>
+            <!-- 量程原先挂在表头。表头一行只有 382 px，名称 + 扇区 + PPI +
+                 中继之后只剩二十来像素，这段 137 px 一定折到第二行，
+                 圆盘于是矮 17 px。挪进读数格反而更顺：它本来就是个读数，
+                 而且和「扫描」一样是按关变化的常量，不是表头标签。 -->
+            <div class="rs-row rs-scope"><span class="rs-k">量程</span><b id="radar-scope">48 km · 每环 12 km</b></div>
+          </div>
+          <div class="rs-sub">航迹</div>
+          <div class="rs-tracks" id="radar-tracks"></div>
+          <div class="rs-note" id="radar-sweep">点红点选中目标</div>
+        </div>
+      </div>
+      <!-- 「想一想」从简报的第三栏搬进雷达面板右侧。
+           圆盘是正方比锁死的，面板宽度早就不是瓶颈：读数栏固定 182 px，
+           多出的宽度只能空着（512 px 时实测空 346 px）。把问题接进这块
+           空档，比让它挤在简报里跟另两栏抢 200 px 强——而且位置也对，
+           看到敌机从 2 号扇区进来，右眼下去就是「为什么先放预警机」。
+           节点 id 一个没改，resetWorld / applyPhaseUI 照旧按 id 写入。 -->
+      <div class="quiz-col" id="quiz-col">
+        <div class="panel-sub">想一想</div>
+        <p id="task-quiz" class="quiz">C2 弹射前，为什么要把停在 P4 的飞机挪开？</p>
+        <button id="btn-answer" class="btn small" type="button">看答案</button>
+        <p id="task-answer" class="answer" hidden></p>
+      </div>
+    </div>
+
+    <!-- 简报正文搬到底栏右侧：左栏在 1366×800 下只有 506 px 高，
+         正文 + 要点 + 想一想 三段散文最长要 296 字（C08/C09），
+         怎么缩字号都得溢出，而底栏右侧那 800 px 一直空着。
+         放在雷达右边，读取顺序也顺：左边是甲板/雷达的「现在」，
+         右边是本关文字口径的「为什么」。
+         节点 id 全部保留，resetWorld / applyPhaseUI 照旧按 id 写入。 -->
+    <section class="panel" id="panel-brief">
+      <div class="panel-head"><span>本关简报</span><span id="brief-tag">C01</span></div>
+      <div class="brief-cols">
+        <!-- 三栏并排，不竖着摞：底栏只有 208 px，竖摞在 C08/C09 这种长文案上
+             必然要滚动，并排之后每栏各自折行，最长的一栏也压得进一屏。 -->
+        <div class="brief-col" id="brief-col-desc">
+          <div class="panel-sub">任务背景</div>
+          <p id="brief-desc" class="brief-desc">拂晓，四架「游隼」要加油、挂弹、弹射。甲板窄，弹射尾流会吹翻后方的飞机。</p>
+        </div>
+        <div class="brief-col">
+          <div class="panel-sub">本关要点</div>
+          <p id="task-teach" class="teach">先加油还是先挂弹都行，整备完才弹得出去。弹射器后方是尾流危险区，放飞前清空。</p>
+        </div>
+      </div>
+      <!-- 舰桥通话：每关预设几条，按任务时间逐条放出来，一条只占一行。
+           比把剧情写进任务背景强——背景是「这一局要做什么」，翻完就不再看；
+           通话是「现在正在发生什么」，它得跟着时间走。 -->
+      <div class="drama" id="brief-drama" hidden>
+        <span class="drama-k" id="drama-who">舰桥</span>
+        <span class="drama-t" id="drama-line">—</span>
+        <span class="drama-n" id="drama-count">0 / 0</span>
+      </div>
+    </section>
+
+    <!-- 底栏最右：报警在上、出动记录在下。
+         这两块原先都在左栏（报警是为了把右栏让给遥测和选中卡，
+         出动记录是事后清单、开局永远是空的），一共占掉 180 px。
+         左栏在 1366×800 下只有 506 px，简报自己就要 371~536 px，
+         所以它们必须离开左栏，否则 C08 这种长关卡整列都要滚。
+         挑底栏最右而不是右栏，是因为这里还有 400 px 横向余量，
+         而右栏是纵向预算最紧的地方；纵向也刚好：两块各自 auto，
+         报警列表与记录列表在极长时会自己滚，不会把底栏顶高。 -->
+    <aside id="dock-side">
+      <!-- 报警只要回答「现在有几条、什么性质」——条目的全文在事件日志里逐条都有 -->
+      <section class="panel" id="panel-alarm">
+        <div class="panel-head"><span>报警</span><span id="alarm-count">0</span></div>
+        <ul id="alarm-list" class="alarm-list"></ul>
+        <p id="alarm-empty" class="empty">无报警</p>
+      </section>
+
+      <!-- 出动记录：事后清单，一局打完才会有人往这边看 -->
+      <section class="panel" id="panel-runs">
+        <div class="panel-head"><span>出动记录</span><span id="runs-count">0</span></div>
+        <div id="runs-list" class="runs-list"></div>
+        <p id="runs-empty" class="empty">完成一次任务后，这里会记录用时、星级和事故数。</p>
+        <button id="btn-runs-clear" class="btn small" type="button">清空记录</button>
+      </section>
+    </aside>
+  </footer>
+</div>
+
+<div id="toast"></div>
+<div id="tip" hidden></div>
+
+<div id="phase-modal" hidden>
+  <div id="pm-card">
+    <div class="panel-head"><span id="pm-kicker">MISSION</span><span id="pm-time">T+00:00</span></div>
+    <h2 id="pm-title">幕完成</h2>
+    <p id="pm-desc"></p>
+    <p id="pm-next" class="pm-next"></p>
+    <div class="ov-actions">
+      <button id="btn-phase-go" class="btn primary" type="button">继续</button>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" hidden>
+  <div id="ov-card">
+    <div class="panel-head"><span id="ov-kicker">MISSION</span><span id="ov-time">T+00:00</span></div>
+    <h2 id="ov-title">任务完成</h2>
+    <p id="ov-desc"></p>
+    <div class="ov-stars" id="ov-stars">●○○</div>
+    <div class="ov-grid">
+      <div><span id="ov-launched-k">放飞</span><b id="ov-launched">4 / 4</b></div>
+      <div><span>用时</span><b id="ov-used">00:00</b></div>
+      <div><span>事故</span><b id="ov-incidents">0</b></div>
+    </div>
+    <div class="ov-actions">
+      <button id="btn-replay" class="btn primary" type="button">再来一次</button>
+      <button id="btn-close-ov" class="btn" type="button">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="help" hidden>
+  <div class="help-card">
+    <div class="panel-head"><span>操作说明</span><button id="btn-help-close" class="btn small" type="button">关闭</button></div>
+    <!-- 版本副行：文字由 js/app.js 的 VERSION 渲染，和顶栏角标同源。
+         放在标题行下面而不是卡片页脚——卡片 max-height:84vh + overflow:auto，
+         页脚会跟着正文滚走；副行贴在卡片顶上，打开就在。 -->
+    <div class="help-ver" id="help-ver"></div>
+    <ul class="help-keys">
+      <li><b>点击飞机</b> 选中，右侧显示燃油、挂弹和可用指令。</li>
+      <li><b>加油 / 挂弹</b> 飞机滑行到加油位 / 挂弹位，到达后自动开始。</li>
+      <li><b>弹射位 1 / 2 / 3</b> 滑行至弹射器；整备完成后点「放飞」。<span style="color:var(--ink-3)">检修中的弹射位按钮为灰，本关用不了。</span></li>
+      <li><b>提上甲板</b> 把机库里的飞机用升降机 1 升上来，一次一架。</li>
+      <li><b>尾流危险区</b> 弹射器后方红色区域有飞机时，弹射会中止并记事故。</li>
+      <li><b>回收关</b> 着舰区必须清空才能「允许进场」；每次拦阻后要手点「重设拦阻索」并等 8 秒。</li>
+      <li><b>交替关</b> 3 号弹射位压在着舰带上：占用它就没法接机。放一架、收一架轮着来。</li>
+      <li><b>空中耗油</b> 升空即烧油，而且分档：弹射后头 15 秒爬升最费（约 2 倍），之后空中警戒约 1.4 倍，转场再开加力。油条上的红色刻度是返航油量 35%，掉到 30% 以下油耗还会再涨——越急越费。油少的先落，复飞额外付 6%。</li>
+      <li><b>夜间灯光</b> 助降灯必须开、甲板照明必须是「暗」。进近途中灯一变，飞行员只能复飞。</li>
+      <li><b>波次</b> 每个波次窗口有自己的机型、架数和开启/关闭时间。窗口关掉还没放够，本关立即判负。</li>
+      <li><b>编成</b> 波次要求的可能不是「2 架某某机」，而是「1 架电子战 + 2 架重型战斗机」。编成里没有的机型弹出去也算白放；放够之后再多放同型也是白放。白放扣星。</li>
+      <li><b>重锤</b> 双发重型战斗机，只能上 1 号或 3 号位（2 号位弹射行程按轻型机算），滑行更慢、挂弹更久，尾流区也更宽。</li>
+      <li><b>折叠翼</b> 哨兵翼展 24 m，展着滑行会刮到停机位。滑行前「折起机翼」，到位后再「展开机翼」才能弹射。</li>
+      <li><b>起火与损管</b> 火点所在节点不能停飞机、也不能通过，等于把那条路砍了。点甲板上的火点（或用甲板下方的损管条）派一支队伍灭火；两支队伍都忙时按钮为灰。</li>
+      <li><b>底栏雷达</b> 十一关都在。没有空情的关卡叫「甲板雷达」：圆心是本舰，四个扇区、三个距离环，画的是自己甲板以外的那几架（升空、等待航线、进近、滑跑），敌机那几格写「—」。第八关、第十一关变成「空情显示器」：敌机每 20 秒往内推一环，推到圆心就是突防——弹射器会被封锁。点雷达上的敌机光点即可选中，再点「拦截」。</li>
+      <li><b>返航</b> 飞出去的飞机选中后按「返航」，它脱离编队回到空中等待航线，再由「允许进场」接回甲板。循环出动的关（第九关）不给这个按钮——那一关的出动时长是算好的。</li>
+      <li><b>拦截</b> 只有空中的飞机能拦截，每拦一次扣一枚弹。同扇区直接接敌；不同扇区要 9 秒转场，这 9 秒里别的方向就没人看着——所以放几架比放得快更重要。</li>
+      <li><b>返航再出动</b> 飞过一趟回来的飞机，油量在 60% 以上就不必再排队加油，补完弹就能再弹一次（第十一关只有这一种节奏）。重锤一次挂六枚弹、滞空更久，但它加油加弹要 34 秒——挂弹位只有一个，重锤占着的时候别的飞机全在等。</li>
+      <li><b>自由战役</b> 第十一关没有教案。开局从三套编队里挑一套，之后每 42 秒自动来一波，架数与出场距离逐步加码；挡住十二波且累计突防不超过 5 架算赢。</li>
+      <li><b>键盘</b> 空格 开始/暂停，R 重置，H 帮助，Esc 取消选择，1–6 选飞机。</li>
+      <li><b>时间</b> 1x / 2x / 4x 只影响仿真速度，不影响判定。</li>
+    </ul>
+  </div>
+</div>
+
+<script src="js/canvas-kit.js"></script>
+<script src="js/sim-core.js"></script>
+<script src="data/types.js"></script>
+<script src="data/level1.js"></script>
+<script src="data/level2.js"></script>
+<script src="data/level3.js"></script>
+<script src="data/level4.js"></script>
+<script src="data/level5.js"></script>
+<script src="data/level6.js"></script>
+<script src="data/level7.js"></script>
+<script src="data/level8.js"></script>
+<script src="data/level9.js"></script>
+<script src="data/level10.js"></script>
+<script src="data/level11.js"></script>
+<script src="js/carrier.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

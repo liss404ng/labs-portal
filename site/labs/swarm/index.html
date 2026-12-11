@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无人机蜂群 · 编队与攻击实验室 2D · 互动版</title>
+<link rel="stylesheet" href="css/sim.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== 2D 俯视画布 ===== -->
+  <canvas id="scene"></canvas>
+  <div id="view-label">SWARM-01 · 俯视战术图 · 单位 m</div>
+  <div id="op-hint" class="op-hint">
+    <span class="op-k">点击空地</span> 落指令点
+    <span class="op-sep">·</span>
+    <span class="op-k">点击飞机</span> 选中
+    <span class="op-sep">·</span>
+    <span class="op-k">点击指令点</span> 取消
+    <span class="op-sep">·</span>
+    <span class="op-k">点击目标</span> 指派攻击（红圈 + 虚线）
+    <span class="op-sep">·</span>
+    <span class="op-k">拖拽</span> 平移
+    <span class="op-sep">·</span>
+    <span class="op-k">滚轮</span> 缩放
+  </div>
+
+  <!-- ===== 顶栏 ===== -->
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span class="brand-text">无人机蜂群 · 编队与攻击实验室 <em class="brand-tag">2D</em></span>
+    </div>
+    <div class="tb-group">
+      <button id="btn-run" class="btn btn-primary">运行</button>
+      <button id="btn-reset" class="btn" title="重置当前场景 (R)">重置</button>
+    </div>
+    <div class="tb-group">
+      <label class="tb-label" for="sel-scenario">场景</label>
+      <select id="sel-scenario" class="sel"></select>
+      <label class="tb-label" for="sel-speed">倍速</label>
+      <select id="sel-speed" class="sel"></select>
+    </div>
+    <div class="tb-group tb-right">
+      <label class="tb-label" for="sel-quality">画质</label>
+      <select id="sel-quality" class="sel" title="机器卡顿时可以在这里手动降档">
+        <option value="auto">自动</option>
+        <option value="high">高</option>
+        <option value="medium">中</option>
+        <option value="low">低</option>
+      </select>
+      <button id="btn-help" class="btn btn-ghost" title="快捷键与说明">?</button>
+      <span id="hud-fps">-- FPS</span>
+    </div>
+  </header>
+
+  <!-- ===== 编队条（正上方，横跨整窗） ===== -->
+  <div id="modbar">
+    <div class="mb-inner">
+      <div class="mb-slot">
+        <span class="mb-kicker">队形</span>
+        <div id="slot-form" class="slot"></div>
+      </div>
+      <div class="mb-slot">
+        <span class="mb-kicker">间距</span>
+        <div id="slot-spacing" class="slot"></div>
+      </div>
+      <div class="mb-slot">
+        <span class="mb-kicker">权重</span>
+        <div id="slot-weights" class="slot"></div>
+      </div>
+      <div class="mb-slot mb-slot-sel">
+        <span class="mb-kicker">选择</span>
+        <div id="slot-select" class="slot"></div>
+      </div>
+      <div id="module-desc" class="module-desc"></div>
+    </div>
+  </div>
+
+  <!-- ===== 左栏 · 任务简报 ===== -->
+  <aside id="left">
+    <section id="panel-task" class="panel brief">
+      <div class="brief-head">
+        <span class="brief-kicker">任务简报 · BRIEFING</span>
+        <span class="brief-no" id="brief-no">01</span>
+      </div>
+      <h2 class="panel-title"><span id="task-title">任务</span></h2>
+      <p id="task-subtitle" class="task-sub"></p>
+      <div class="brief-meta">
+        <div class="bm"><span class="bm-k">难度</span><span class="bm-v" id="brief-diff">--</span></div>
+        <div class="bm"><span class="bm-k">预计</span><span class="bm-v" id="brief-min">-- 分钟</span></div>
+        <div class="bm"><span class="bm-k">编成</span><span class="bm-v" id="brief-spawn">--</span></div>
+        <div class="bm"><span class="bm-k">地貌</span><span class="bm-v" id="brief-theme">--</span></div>
+      </div>
+      <p class="brief-desc" id="brief-desc"></p>
+      <!-- 对抗规则：只在 s11 自由战场出现，其余场景 hidden。
+           文字全部由 data.js 的 sc.duel 生成，改分值不用再改这里。 -->
+      <div class="duel-brief" id="task-duel" hidden>
+        <div class="duel-brief-head">
+          <b class="duel-brief-k">攻 vs 守 · 两边各记一本账</b>
+          <span class="duel-brief-t" id="duel-duration">一局 180 s</span>
+        </div>
+        <p class="duel-pools" id="duel-pools"></p>
+        <div class="duel-cols">
+          <div class="duel-col duel-col-atk">
+            <b class="duel-col-k" id="duel-atk-name">进攻 · 无人机</b>
+            <ul class="duel-list" id="duel-atk-list"></ul>
+          </div>
+          <div class="duel-col duel-col-def">
+            <b class="duel-col-k" id="duel-def-name">防守 · 阵地</b>
+            <ul class="duel-list" id="duel-def-list"></ul>
+          </div>
+        </div>
+        <p class="duel-win" id="duel-win"></p>
+      </div>
+      <ol id="task-steps" class="task-steps"></ol>
+      <div id="task-teach" class="task-teach"></div>
+      <div id="task-quiz" class="task-quiz"></div>
+      <div class="brief-hint" id="task-goal-hint"></div>
+    </section>
+
+    <!-- 对比记录：把不同参数下的同一段路程并排比出来 -->
+    <section class="panel" id="panel-runs">
+      <h2 class="panel-title">对比记录
+        <button id="btn-runs-fold" class="btn btn-mini" title="折叠">−</button>
+      </h2>
+      <div class="runs-tools">
+        <button id="btn-run-add" class="btn btn-sm btn-primary">记下这一次</button>
+        <button id="btn-runs-clear" class="btn btn-sm">清空</button>
+      </div>
+      <ol class="runs" id="runs-list"></ol>
+      <div class="runs-empty" id="runs-empty">跑完一趟后点「记下这一次」，就能把不同队形与权重横向对比。</div>
+    </section>
+  </aside>
+
+  <!-- ===== 右栏 ===== -->
+  <aside id="right">
+    <!-- 对抗比分：只在 s11 出现。放在遥测上面 —— 对抗关里最该先看的是比分，
+         不是链路完整率。 -->
+    <section id="panel-score" class="panel" hidden>
+      <h2 class="panel-title">对抗比分 · DUEL</h2>
+      <div class="duel-score">
+        <div class="duel-side duel-side-atk" id="duel-side-atk">
+          <span class="duel-side-k" id="duel-side-atk-k">进攻 · 无人机</span>
+          <b class="duel-side-v" id="score-atk">0</b>
+          <span class="duel-side-s" id="score-atk-sub">目标 0/2 · 发现 0</span>
+        </div>
+        <div class="duel-sep">:</div>
+        <div class="duel-side duel-side-def" id="duel-side-def">
+          <span class="duel-side-k" id="duel-side-def-k">防守 · 阵地</span>
+          <b class="duel-side-v" id="score-def">0</b>
+          <span class="duel-side-s" id="score-def-sub">击落 0 · 活目标 2</span>
+        </div>
+      </div>
+      <div class="duel-meter"><i id="duel-meter-fill"></i><span class="duel-meter-mid"></span></div>
+      <div class="duel-status" id="duel-status">待开局 · 按空格开始</div>
+    </section>
+    <section id="panel-telemetry" class="panel">
+      <h2 class="panel-title">遥测
+        <button id="btn-telemetry-fold" class="btn btn-mini" title="折叠">−</button>
+      </h2>
+      <div class="tel-grid">
+        <div class="tel-cell"><span class="tel-k">存活</span><span id="tel-alive" class="tel-v">0</span></div>
+        <div class="tel-cell"><span class="tel-k">损失</span><span id="tel-loss" class="tel-v">0</span></div>
+        <div class="tel-cell"><span class="tel-k">链路</span><span id="tel-link" class="tel-v">--</span></div>
+        <div class="tel-cell"><span class="tel-k">队形误差</span><span id="tel-form" class="tel-v">--</span></div>
+      </div>
+      <div class="bat" id="bat-block">
+        <div class="bat-head">
+          <span class="bat-k">最低电量</span>
+          <span id="tel-battery" class="bat-v">100%</span>
+        </div>
+        <div class="bat-bar">
+          <i id="tel-battery-fill"></i>
+          <b style="left:20%"></b>
+        </div>
+        <div id="tel-battery-note" class="bat-note">余量充足</div>
+      </div>
+      <div class="tel-more">
+        <span>用时 <b id="tel-time">0.0s</b></span>
+        <span>任务 <b id="tel-mission">--</b></span>
+      </div>
+
+      <div class="instr-stack">
+        <canvas id="instr-link" class="instr-cv"></canvas>
+        <canvas id="instr-form" class="instr-cv"></canvas>
+        <canvas id="instr-threat" class="instr-cv"></canvas>
+        <div id="instr-cap" class="instr-cap">--</div>
+      </div>
+    </section>
+
+    <section id="panel-cmd" class="panel">
+      <h2 class="panel-title">指令点
+        <button id="btn-cmd-undo" class="btn btn-mini" title="撤销最后一个指令点">撤销</button>
+        <button id="btn-cmd-clear" class="btn btn-mini" title="清空指令点">清空</button>
+      </h2>
+      <ol id="cmd-list" class="cmd-list"></ol>
+      <div id="cmd-empty" class="cmd-empty">点一下地图，就会落下一个指令点 —— 编号、指派了几架、追到没有，都在这里和画布上。</div>
+    </section>
+
+    <section id="panel-atk" class="panel">
+      <h2 class="panel-title">打击指令</h2>
+      <ol id="atk-list" class="atk-list"></ol>
+      <div id="atk-empty" class="atk-empty">点一个已发现的目标，就会下达打击指令 —— 画布上目标被红圈套住、攻击机拉出红色虚线，这里列出进度与命中数。导弹机也算打击兵力：它站在 200 m 外，等侦察机照射才发射。</div>
+    </section>
+
+    <section id="panel-solo" class="panel">
+      <h2 class="panel-title">单机控制
+        <button id="btn-solo-all" class="btn btn-mini" title="让所有脱离编队的飞机归队">全部归队</button>
+      </h2>
+      <ol id="solo-list" class="solo-list"></ol>
+      <div id="solo-empty" class="solo-empty">选中一架飞机后点地图，它就会脱离编队单独飞 —— 这里会列出它，可以单独让它悬停或归队。</div>
+    </section>
+
+    <section id="panel-alarm" class="panel">
+      <h2 class="panel-title">报警</h2>
+      <ul id="alarm-list" class="alarm-list"></ul>
+      <div id="alarm-empty" class="alarm-empty">暂无报警</div>
+    </section>
+  </aside>
+
+  <!-- ===== 悬浮窗 · boids 权重（默认停在地图左下角，可拖动、可收起） ===== -->
+  <section id="panel-weights" class="float-panel">
+    <div class="fp-head" id="fp-weights-head" title="按住这里拖动">
+      <span class="fp-title">boids 权重</span>
+      <span class="fp-grip">≡</span>
+      <button id="btn-weights-fold" class="fp-btn" title="收起 / 展开">−</button>
+    </div>
+    <div class="fp-body">
+      <div id="weight-params" class="weight-params"></div>
+      <p class="fp-note">拖动标题可移动 · 一次只改一个量</p>
+    </div>
+  </section>
+
+  <!-- ===== 悬浮窗 · 布局编辑（只在 s11 自由战场出现） ===== -->
+  <section id="panel-layout" class="float-panel float-layout" hidden>
+    <div class="fp-head" id="fp-layout-head" title="按住这里拖动">
+      <span class="fp-title">布局编辑</span>
+      <span class="fp-grip">≡</span>
+      <button id="btn-layout-fold" class="fp-btn" title="收起 / 展开">−</button>
+    </div>
+    <div class="fp-body">
+      <div class="lay-mode" id="lay-mode">
+        <button class="btn btn-sm on" type="button" data-mode="edit">编辑布局</button>
+        <button class="btn btn-sm" type="button" data-mode="play">试玩</button>
+      </div>
+      <div id="lay-play-note" class="lay-play-note" hidden>试玩中 · 目标全部已知，点目标即可下达打击；按 <b>E</b> 回到编辑。</div>
+      <!-- 点数：两本账，不能互借。改上限在 data.js 的 s11.duel（atkBudget / defBudget）。 -->
+      <div id="lay-budget" class="lay-budget">
+        <div class="lb-row" id="lay-budget-atk"><span class="lb-k">进攻 · 无人机</span><b class="lb-v">0 / 0</b></div>
+        <div class="lb-row" id="lay-budget-def"><span class="lb-k">防守 · 阵地</span><b class="lb-v">0 / 0</b></div>
+      </div>
+      <div class="lay-group">
+        <span class="lay-k">加无人机 · 进攻点数</span>
+        <div id="lay-drones" class="lay-btns"></div>
+      </div>
+      <div class="lay-group">
+        <span class="lay-k">加目标 · 不占点数</span>
+        <div id="lay-targets" class="lay-btns"></div>
+      </div>
+      <div class="lay-group">
+        <span class="lay-k">加防御 · 防守点数</span>
+        <div id="lay-defs" class="lay-btns"></div>
+      </div>
+      <div class="lay-tools">
+        <button id="btn-lay-del" class="btn btn-sm">删除选中</button>
+        <button id="btn-lay-save" class="btn btn-sm">保存布局</button>
+        <button id="btn-lay-reset" class="btn btn-sm">还原默认</button>
+      </div>
+      <ol id="lay-problems" class="lay-problems"></ol>
+      <div id="lay-empty" class="lay-empty">点上面一个按钮，再点地图就落一个（无人机 / 目标 / 防御都算点数）；拖动地图上的东西可移动，Delete 删除选中。</div>
+    </div>
+  </section>
+
+  <!-- ===== 底部 ===== -->
+  <footer id="log" class="log"></footer>
+  <div id="toast" class="toast"></div>
+
+  <!-- ===== 帮助浮层 ===== -->
+  <div id="help" class="help-modal">
+    <div class="help-card">
+      <h3>键盘与操作</h3>
+      <ul class="help-list">
+        <li><span class="kbd">空格</span> 运行 / 暂停</li>
+        <li><span class="kbd">R</span> 重置场景 &nbsp; <span class="kbd">F</span> 适应视野</li>
+        <li><span class="kbd">A</span> 全选 &nbsp; <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> 只选 R / A / D（编队条右侧也有同样的按钮）</li>
+        <li><span class="kbd">点击空地</span> 落一个<b>指令点</b>（画布上出现十字准星 + 编号，右栏「指令点」列出进度）</li>
+        <li><span class="kbd">点击指令点</span> 取消它（右栏每行也有「取消」按钮）&nbsp; <span class="kbd">Z</span> / <span class="kbd">Backspace</span> 撤销最后一个</li>
+        <li><span class="kbd">点击无人机</span> 选中（<span class="kbd">Shift</span> 加选）&nbsp; <span class="kbd">点击目标</span> 指派攻击</li>
+        <li><b>下达攻击</b>后：目标被红圈套住 + 编号「打击 A1」，攻击机拉出红色虚线并标三角，右栏「打击指令」列出还差多远 / 命中几架</li>
+        <li><b>只选中一架</b>再点地图 → 它<b>脱离编队</b>单独飞（右栏「单机控制」可让它悬停 / 归队）</li>
+        <li><span class="kbd">拖拽</span> 平移画面 &nbsp; <span class="kbd">滚轮</span> 缩放 &nbsp; <span class="kbd">Esc</span> 取消选择</li>
+      </ul>
+      <h3>这个互动版在讲什么</h3>
+      <p class="help-p">左边是任务简报，上方是编队条，右边是遥测与指令。
+      权重是一块<b>浮在地图左下角的小窗</b>——按住它的标题条能拖到任何地方，
+      点标题条右边的「−」可以收起。它挨着地图，就是为了让你能一边看飞机一边拧旋钮。</p>
+      中间那张俯视战术图上，<b>每一架飞机都在按同一套规则飞</b>——
+      没有一架知道"队形"是什么，队形是四股力互相拉扯出来的结果。</p>
+      <p class="help-p">把「分离」权重拉到 0，再飞一次，你会看见它们叠在一起；
+      把「队形」权重拉到 0，它们就散成一团。
+      <b>每一次只改一个量</b>，然后点「记下这一次」，最后在左栏对比记录里并排看。</p>
+      <p class="help-p dim">这一版的重点不是"让它越来越聪明"，而是
+      <b>同一群飞机换一组权重，飞起来到底差在哪里</b>。</p>
+      <h3>为什么示例任务会失败</h3>
+      <p class="help-p">s05 饱和攻击的示例任务是<b>刻意朴素</b>的：正面硬冲，
+      损失 10 架以上，超过判据的 6 架。这不是坏了——这是教学点。
+      你要做的是发明战术：诱饵先行、绕开干扰圈、从背向切入。</p>
+      <p class="help-p dim">每次运行都会掷真实的骰子（导弹命中 0.75、哑弹 8%、断链 60%/s），
+      所以同一套参数跑两遍结果不同。至少跑 3 遍再看趋势。</p>
+      <h3>s07 信号中继：中继机怎么对抗干扰</h3>
+      <p class="help-p">这一关多了<b>第四种机型：中继型（图例里的六边形）</b>。
+      它的转发半径是 <b>170 m</b>（普通链路只有 80 m），而且<b>免疫干扰</b>——
+      只要它在干扰圈里撑着，圈内的机子就还连得到网。</p>
+      <p class="help-p">干扰在这一版里是<b>硬压</b>的：机子一进干扰圈就<b>立刻失控</b>——
+      画面上打红叉、标「失控」，它不再听你任何指令，只按最后的方向飘；
+      失控满 <b>8 秒</b>还没重新联通，就直接判定<b>战损</b>（进「损失」，不是「失联」）。
+      所以别硬闯：把中继机先摆到圈边，让它在圈里当基站。</p>
+      <p class="help-p dim">画布上那圈淡绿色虚线就是中继机的转发覆盖圈——链子接没接上，看圈不看数字。</p>
+      <h3>s08 诱饵战术：让诱饵替攻击机挨打</h3>
+      <p class="help-p">诱饵型（图例里的<b>三角</b>）的<b>信号特征 ×2</b>。SAM 和拦截蜂群挑目标时都按
+      <b>距离 ÷ 特征</b>排队，所以同样的距离上，诱饵会排在攻击机前面先被锁——
+      这就是「替别人挨打」的全部原理，没有第二条。</p>
+      <p class="help-p">这一关的判据里<b>没有</b>「诱饵必须损失」这一条。要过的是：
+      <b>两个目标全毁 + 总损失 ≤ 8 + 至少 4 架攻击机活着</b>。
+      诱饵送光了攻击机全活，不算漂亮；诱饵一架没掉、攻击机被打光，直接不过。
+      怎么编队、什么时候把诱饵顶到前面，才是这关的题。</p>
+      <p class="help-p dim">最常见的错法：诱饵和攻击机挤成一团往前推。特征 ×2 的诱饵确实先被锁，
+      但挡不住从侧面切进来的第二波——错开航路，才叫真诱饵。</p>
+      <h3>s09 先拔眼：雷达站在，SAM 就看得更远</h3>
+      <p class="help-p">这一关第一次出现<b>雷达站</b>（图例里方框上方带三道波束弧的那个）。
+      它自己只有 1 点结构、8×8 m，看着像软柿子——可<b>它活着的时候，场上每台 SAM 都变成雷达制导</b>：
+      交战圈从 110 m 拉到 <b>143 m</b>（×1.3），命中率从 0.8 抬到 <b>0.92</b>（+0.12）。</p>
+      <p class="help-p">顺序是题眼：<b>先拔雷达，再打指挥所</b>。判据四条——
+      雷达站摧毁、指挥所摧毁、<b>雷达先于指挥所被毁</b>、损失 ≤ 5。
+      先打指挥所再回头拔眼，就算两个都毁了也判红：那说明你是在高威胁下硬推过去的。</p>
+      <p class="help-p dim">雷达被毁那一刻，画面上的 SAM 圈会<b>当场缩回去</b>，
+      标签从「雷达制导」变成「雷达已毁」，日志里同时写一行前后数值——
+      把那一帧停在屏幕上，是这一讲最值钱的一张图。</p>
+      <h3>s10 超视距打击：导弹得有人照</h3>
+      <p class="help-p">这一关多了<b>第五种机型：导弹型（图例里实心正方形、顶上一条发射架横杠）</b>。
+      它自己<b>不往前冲</b>：飞到离目标 <b>200 m</b> 的站位就停住，靠弹舱里 <b>3 发</b>制导导弹打——
+      射程 <b>320 m</b>，装填 6 秒。远是够远，但它<b>看不见目标</b>：没有侦察机照射，它一发都不发。</p>
+      <p class="help-p">照射的条件是硬性的：<b>一架侦察机（R）离目标 85 m 以内，而且它还在网里</b>。
+      画面上从侦察机拉向目标的那条<b>绿色虚线就是照射链</b>，被照上的目标会套一圈虚线框。
+      有照射时命中率 <b>0.90</b>；照射一断，飞在半路的导弹就按最后航向<b>惯性直飞</b>，命中率掉到 <b>0.25</b>。</p>
+      <p class="help-p">所以这一关的题是<b>用侦察机的命换导弹的准</b>：85 m 照射圈整个压在 SAM 的 110 m 交战圈里，
+      你派去照的那架 R 机，是这局最容易被打掉的东西。
+      先试试不照射就打——导弹全脱靶，一发白送；再把 R 贴上去，看命中率怎么变。</p>
+      <p class="help-p dim">判据四条：<b>两个目标全毁 + 至少 3 发是 180 m 外打出去的 + 导弹机活下来 ≥ 1 架 + 损失 ≤ 4</b>。
+      注意「远距发射」是独立一条：贴着目标打的命中不算数——这一关考的是链子，不是胆量。</p>
+      <h3>s11 自由战场：自己画战场</h3>
+      <p class="help-p">这一关是一间<b>布局编辑器</b>，而且<b>有预算</b>：一共 <b>140 点</b>，
+      侦察 4 / 攻击 10 / 诱饵 6 / 中继 12 / 导弹 18，SAM 20 / 干扰机 14 / 拦截蜂群 16。
+      五种机型和三种防御<b>共用同一个池子</b>——多带一架攻击机，就少放一台 SAM。</p>
+      <p class="help-p">地图右下角那块「布局编辑」窗里，点「加无人机」「加目标」「加防御」中的任一个按钮，
+      再去地图上点一下，就落下去一个；已经在地上的东西直接<b>按住拖动</b>就能挪——
+      目标拖动时围墙、大门、进场路会跟着一起走。
+      选中后按 <span class="kbd">Delete</span> 删掉，<span class="kbd">方向键</span> 微调 2 m
+      （按住 <span class="kbd">Shift</span> 是 10 m）。</p>
+      <p class="help-p">这块窗有两种状态，左上角两个按钮切换，也可以直接按 <span class="kbd">E</span>：
+      <b>编辑布局</b>时点地图上的东西是「选中 / 拖动」，飞机不飞；
+      <b>试玩</b>时编辑器让位，点击回到「选飞机 / 点目标下达打击 / 点空地落指令点」，
+      而且<b>目标一律视为已知</b>——布局是你自己摆的，当然知道它在哪，不用等侦察机扫到。
+      试玩会重新装载一次场景，让时间、指令点、打击指令都从零开始。</p>
+      <p class="help-p dim">还有一条：<b>攻击机是单程弹</b>。它一旦进入起爆航路就不再受「失联 10 s 自动返航」管束，
+      所以打到 200 m 外的目标也不会半路掉头回家。</p>
+      <p class="help-p">窗里那行校验结果是当场算的：<b>E103</b> 摆到场地外、<b>E104</b> 两个目标叠在一起、
+      <b>E101 / E102</b> 蜂群数量不对、<b>E107 / E108</b> 超出进攻 / 防守点数——这些叫<b>错误</b>，判据要求 0 个；
+      <b>W101</b> 防御靠太近（&lt; 10 m）、<b>W102</b> 没有目标——这些叫<b>警告</b>，可以带着跑。
+      约束要硬，但不该绑住手脚。</p>
+      <p class="help-p dim">「保存布局」记住你摆的样子（下次打开还是这样），「还原默认」回到出厂布局。</p>
+      <button id="btn-help-close" class="btn btn-primary">知道了</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/terrain2d.js"></script>
+<script src="js/simapp.js"></script>
+</body>
+</html>

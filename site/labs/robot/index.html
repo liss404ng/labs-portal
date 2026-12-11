@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>轮式机器人自主避障实验室 · 2D</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== 2D 俯视画布 ===== -->
+  <canvas id="scene"></canvas>
+  <div class="crt-layer" aria-hidden="true"></div>
+  <div id="view-label">跟随视角</div>
+
+  <!-- ===== 顶栏 ===== -->
+  <header id="topbar">
+    <div class="brand">
+      <span class="brand-mark">◉</span>
+      <span class="brand-text">轮式机器人 · 自主避障实验室 <em class="brand-tag">2D</em></span>
+    </div>
+    <div class="tb-group">
+      <button id="btn-run" class="btn btn-primary" data-run>运行</button>
+      <button id="btn-reset" class="btn" title="重置当前回合 (R)">重置</button>
+    </div>
+    <div class="tb-group">
+      <label class="tb-label">关卡</label>
+      <select id="sel-level" class="sel"></select>
+      <label class="tb-label">控制</label>
+      <select id="sel-brain" class="sel"></select>
+    </div>
+    <div class="tb-group tb-right">
+      <label class="tb-label" for="sel-quality">画质</label>
+      <select id="sel-quality" class="sel" title="机器卡顿时可以在这里手动降档">
+        <option value="auto">自动</option>
+        <option value="high">高</option>
+        <option value="medium">中</option>
+        <option value="low">低</option>
+      </select>
+      <button id="btn-help" class="btn btn-ghost" title="快捷键说明">?</button>
+      <span id="hud-fps">-- FPS</span>
+    </div>
+  </header>
+
+  <!-- ===== 模块装配条（正上方，横跨整窗） ===== -->
+  <div id="modbar">
+    <div class="mb-inner">
+      <div class="mb-slot">
+        <span class="mb-kicker">前部</span>
+        <div id="slot-front" class="slot" data-slot="front"></div>
+      </div>
+      <div class="mb-slot">
+        <span class="mb-kicker">顶部</span>
+        <div id="slot-top" class="slot" data-slot="top"></div>
+      </div>
+      <div class="mb-slot">
+        <span class="mb-kicker">驱动</span>
+        <div id="slot-drive" class="slot" data-slot="drive"></div>
+      </div>
+      <div id="module-desc" class="module-desc"></div>
+    </div>
+  </div>
+
+  <!-- ===== 左栏 · 任务简报 ===== -->
+  <aside id="left">
+    <section id="panel-task" class="panel brief">
+      <div class="brief-head">
+        <span class="brief-kicker">任务简报 · BRIEFING</span>
+        <span class="brief-no" id="brief-no">01</span>
+      </div>
+      <h2 class="panel-title"><span class="ico">🎯</span><span id="task-title">任务</span></h2>
+      <p id="task-subtitle" class="task-sub"></p>
+      <div class="brief-meta">
+        <div class="bm"><span class="bm-k">难度</span><span class="bm-v" id="brief-diff">●○○○○</span></div>
+        <div class="bm"><span class="bm-k">预计</span><span class="bm-v" id="brief-min">-- 分钟</span></div>
+        <div class="bm"><span class="bm-k">目标距离</span><span class="bm-v" id="brief-dist">-- m</span></div>
+        <div class="bm"><span class="bm-k">障碍</span><span class="bm-v" id="brief-obst">-- 件</span></div>
+      </div>
+      <div class="brief-terrain" id="brief-terrain" hidden></div>
+      <p class="brief-desc" id="brief-desc"></p>
+      <ol id="task-steps" class="task-steps"></ol>
+      <div id="task-teach" class="task-teach"></div>
+      <div id="task-quiz" class="task-quiz"></div>
+      <div class="brief-hint" id="task-goal-hint"></div>
+    </section>
+
+    <!-- 对比记录：把不同装配下的同一段路程并排比出来 -->
+    <section class="panel" id="panel-runs">
+      <h2 class="panel-title"><span class="ico">🧾</span>对比记录
+        <button id="btn-runs-fold" class="btn btn-mini" title="折叠">−</button>
+      </h2>
+      <div class="runs-tools">
+        <button id="btn-run-add" class="btn btn-sm btn-primary">记下这一次</button>
+        <button id="btn-runs-clear" class="btn btn-sm">清空</button>
+      </div>
+      <ol class="runs" id="runs-list"></ol>
+      <div class="runs-empty" id="runs-empty">跑完一趟后点「记下这一次」，就能把不同装配横向对比。</div>
+    </section>
+
+    <section class="panel" id="panel-editor" hidden>
+      <h2 class="panel-title"><span class="ico">🛠️</span>地图编辑器</h2>
+      <div class="ed-mode">
+        <button id="btn-ed-edit" class="btn btn-sm btn-primary">编辑</button>
+        <button id="btn-ed-play" class="btn btn-sm">试玩</button>
+      </div>
+      <div class="ed-hint" id="ed-hint">选一个工具，然后在画布上点或拖动</div>
+      <div class="ed-tabs" id="ed-tabs"></div>
+      <div class="ed-palette" id="ed-palette"></div>
+      <div class="ed-tools" id="ed-tools"></div>
+      <div class="ed-row">
+        <label class="tb-label">吸附</label>
+        <select id="sel-ed-snap" class="sel sel-sm">
+          <option value="0.25">0.25 m</option>
+          <option value="0.5" selected>0.5 m</option>
+          <option value="1">1 m</option>
+        </select>
+      </div>
+      <div class="ed-row">
+        <label class="tb-label">场地</label>
+        <select id="sel-ed-size" class="sel sel-sm">
+          <option value="s">小 16×14</option>
+          <option value="m" selected>中 22×18</option>
+          <option value="l">大 28×22</option>
+        </select>
+      </div>
+      <div class="ed-actions">
+        <button id="btn-ed-undo" class="btn btn-sm">撤销</button>
+        <button id="btn-ed-clear" class="btn btn-sm">清空</button>
+        <button id="btn-ed-random" class="btn btn-sm">随机</button>
+        <button id="btn-ed-save" class="btn btn-sm btn-primary">保存</button>
+        <button id="btn-ed-load" class="btn btn-sm">读取</button>
+        <button id="btn-ed-export" class="btn btn-sm">导出</button>
+        <button id="btn-ed-import" class="btn btn-sm">导入</button>
+      </div>
+      <div class="ed-props" id="ed-props"></div>
+      <ul class="ed-problems" id="editor-problems"></ul>
+    </section>
+  </aside>
+
+  <!-- ===== 右栏 ===== -->
+  <aside id="right">
+    <section id="panel-telemetry" class="panel">
+      <h2 class="panel-title"><span class="ico">📊</span>遥测
+        <button id="btn-telemetry-fold" class="btn btn-mini" title="折叠">−</button>
+      </h2>
+      <div class="tel-grid">
+        <div class="tel-cell"><span class="tel-k">速度</span><span id="tel-speed" class="tel-v">0.00</span></div>
+        <div class="tel-cell"><span class="tel-k">距目标</span><span id="tel-dist" class="tel-v">--</span></div>
+        <div class="tel-cell"><span class="tel-k">碰撞</span><span id="tel-collisions" class="tel-v">0</span></div>
+        <div class="tel-cell"><span class="tel-k">用时</span><span id="tel-time" class="tel-v">0.0s</span></div>
+      </div>
+      <div class="tel-more">
+        <span>朝向 <b id="tel-yaw">0°</b></span>
+        <span>电量 <b id="tel-battery">100%</b></span>
+      </div>
+      <!-- v2.4.0：车"以为"自己在哪（里程计 + IMU/UWB 融合）。撞墙会让它悄悄跑偏。 -->
+      <div class="tel-more">
+        <span>定位 <b id="tel-loc">里程计</b></span>
+        <span>偏差 <b id="tel-locerr">0.00 m</b></span>
+      </div>
+
+      <div class="instr-stack">
+        <canvas id="instr-front" class="instr-cv"></canvas>
+        <canvas id="instr-top" class="instr-cv"></canvas>
+        <canvas id="instr-drive" class="instr-cv"></canvas>
+        <div id="instr-cap" class="instr-cap">--</div>
+      </div>
+    </section>
+
+    <section id="panel-brain" class="panel">
+      <h2 class="panel-title"><span class="ico">🧠</span>控制器参数</h2>
+      <div id="brain-params" class="brain-params"></div>
+    </section>
+  </aside>
+
+  <!-- ===== 底部 ===== -->
+  <footer id="log" class="log"></footer>
+  <div id="toast" class="toast"></div>
+
+  <!-- ===== 帮助浮层 ===== -->
+  <div id="help" class="help-modal">
+    <div class="help-card">
+      <h3>键盘与操作</h3>
+      <ul class="help-list">
+        <li><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> 或方向键 —— 手动驾驶（仅手动模式）</li>
+        <li><span class="kbd">空格</span> 运行 / 暂停</li>
+        <li><span class="kbd">R</span> 重置回合 &nbsp; <span class="kbd">C</span> 切换跟随 / 全景</li>
+        <li><span class="kbd">鼠标拖拽</span> 画布 —— 平移画面 &nbsp; <span class="kbd">滚轮</span> 缩放 &nbsp; <span class="kbd">双击</span> 回到跟随</li>
+      </ul>
+      <h3>这个实验室在讲什么</h3>
+      <p class="help-p">机器人<b>不知道</b>墙在哪里。它只能通过传感器读到一串带噪声的数字，
+      然后决定"往前冲、还是转一点"。<br>
+      俯视图的好处是：<b>传感器的波束直接画在机器人身上</b>，你能一眼看出它"看见"的
+      和它"以为"的差在哪里。<br>
+      左边的任务简报决定了这一关要你干什么，上方的装配条决定了它能"感知"到什么，
+      右边的控制器决定了它怎么"想"，而右栏那三块<b>仪器台</b>显示的是每个配件此刻
+      到底读到了什么数。</p>
+      <p class="help-p dim">建议顺序：先手动开一遍（体会有多难）→ 换上不同的传感器各跑一趟
+      → 每次都点「记下这一次」，最后在左栏「对比记录」里把几趟并排比。</p>
+      <p class="help-p dim">这一版的重点不是"让它越来越聪明"，而是<b>同一台车换不同配件，
+      走起来到底差在哪里</b>。所以每一次实验都建议只改一个配件，其余不动。</p>
+      <h3>机器卡怎么办</h3>
+      <p class="help-p">2D 版本身已经很轻（一台十年前的老机器也能跑到 30 帧以上）。
+      顶栏的<b>画质</b>下拉<b>默认就是「低」</b>——网格线不画、地图上那层扫描线关掉、
+      阴影和毛玻璃都关掉，每帧只要 0.1~0.2 毫秒。
+      它<b>只影响画面好不好看</b>，不影响机器人的运动与传感器读数。</p>
+      <p class="help-p dim">如果默认低画质下还是卡，说明瓶颈已经不在画面上了：
+      把浏览器窗口拉小一点、关掉多余的标签页再试。</p>
+      <button id="btn-help-close" class="btn btn-primary">知道了</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/core.js"></script>
+<script src="data/levels.js"></script>
+<script src="data/lessons.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/world2d.js"></script>
+<script src="js/robot2d.js"></script>
+<script src="js/sensors.js"></script>
+<script src="js/percept.js"></script>
+<script src="js/modfx.js"></script>
+<script src="js/brains.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/runlog.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/main.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>

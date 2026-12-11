@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>互动实验室 · 索引</title>
+<meta name="description" content="四套可操作的 2D 互动实验室入口：航母起降、轮式机器人避障、无人机蜂群编队、防空雷达哨兵。">
+<meta name="theme-color" content="#080b0d">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/portal.css">
+</head>
+<body>
+
+<div class="fx" aria-hidden="true"></div>
+
+<svg class="route-map" viewBox="0 0 1440 1200" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+  <defs>
+    <pattern id="route-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#8fd8e2" fill-opacity=".2"/>
+    </pattern>
+    <linearGradient id="route-fade" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#8fd8e2" stop-opacity=".05"/>
+      <stop offset=".55" stop-color="#e8a263" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#8fd8e2" stop-opacity=".06"/>
+    </linearGradient>
+  </defs>
+  <path class="route-grid" d="M0 0H1440V1200H0Z" fill="url(#route-dots)"/>
+  <g class="route-traces" fill="none" stroke-linecap="square" stroke-linejoin="round">
+    <path class="route route-cyan" d="M-80 210C70 210 118 210 184 210s78 0 112 26c28 21 46 31 88 31h130c48 0 64-68 118-68h160c44 0 64 43 112 43h174c44 0 62-46 118-46h226"/>
+    <path class="route route-amber" d="M-60 286c128 0 156 0 206 0s45 29 86 29h168c40 0 53-44 102-44h164c50 0 58 29 108 29h170c44 0 55-38 106-38h218"/>
+    <path class="route route-blue" d="M-90 354c160 0 190 0 256 0s76 36 120 36h112c46 0 58-48 108-48h182c42 0 52 34 96 34h190c42 0 56-44 112-44h210"/>
+    <path class="route route-red" d="M-70 430c120 0 144 0 198 0s58 28 96 28h126c44 0 52-43 104-43h190c46 0 57 30 108 30h154c48 0 56-42 108-42h246"/>
+    <path class="route route-cyan route-lower" d="M-70 900c124 0 154 0 208 0s50-38 96-38h130c46 0 58 42 112 42h170c50 0 57-42 108-42h178c45 0 61 34 108 34h220"/>
+    <path class="route route-amber route-lower" d="M-80 982c160 0 192 0 248 0s50 34 96 34h118c54 0 59-48 112-48h186c50 0 58 32 110 32h160c48 0 62-39 112-39h230"/>
+  </g>
+  <g class="route-nodes">
+    <circle cx="220" cy="190" r="4"/><circle cx="500" cy="220" r="4"/><circle cx="716" cy="186" r="4"/>
+    <circle cx="160" cy="282" r="4"/><circle cx="515" cy="248" r="4"/><circle cx="830" cy="278" r="4"/>
+    <circle cx="234" cy="342" r="4"/><circle cx="478" cy="310" r="4"/><circle cx="880" cy="342" r="4"/>
+    <circle cx="180" cy="860" r="4"/><circle cx="424" cy="864" r="4"/><circle cx="760" cy="830" r="4"/>
+  </g>
+</svg>
+
+<div class="frame" aria-hidden="true">
+  <span class="fc tl"></span>
+  <span class="fc tr"></span>
+  <span class="fc bl"></span>
+  <span class="fc br"></span>
+</div>
+
+<div class="rail" aria-hidden="true">
+  <span>EQUIPMENT / INDEX</span>
+  <span>INDEX 00 — 2026</span>
+</div>
+
+<header class="bar">
+  <div class="bar-left">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="wordmark">LAB.INDEX</span>
+    <span class="bar-sub">互动实验室 · 装备索引</span>
+  </div>
+  <div class="bar-right">
+    <span class="stat"><i class="dot" aria-hidden="true"></i><span id="mode">本地预览</span></span>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="num" id="clock">--:--:--</span>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="num">IDX <span id="sheet-count">03</span></span>
+  </div>
+</header>
+
+<div class="file-hint" id="file-hint" hidden>
+  <b>源码直开：</b>卡片链接指向构建产物 <code>labs/…</code>，在这里点会 404。
+  先 <code>npm run dev</code>，再访问 <code>http://127.0.0.1:8790/</code>。
+</div>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="kick"><span class="kick-line" aria-hidden="true"></span>BRIDGES / EQUIPMENT INDEX / 2026</p>
+      <h1><span class="hero-title">互动实验室</span><sup id="hero-count" aria-hidden="true">03</sup></h1>
+      <p class="lead">四套可操作的现场，收在同一个索引里。<br>
+        舰载机怎么放飞、机器人怎么绕障、蜂群怎么编队、雷达怎么判敌——点开就进。</p>
+
+      <dl class="specs">
+        <div><dt>LAB UNITS</dt><dd id="sum-labs">03</dd></div>
+        <div><dt>SCENARIOS</dt><dd id="sum-levels">30</dd></div>
+        <div><dt>EXTERNAL<span class="mobile-break"><br></span> DEPS</dt><dd>00</dd></div>
+      </dl>
+    </div>
+
+    <aside class="hero-item" aria-label="索引容器">
+      <div class="panel">
+        <div class="panel-head"><span>INDEX CONTAINER</span><span>REF. 00</span></div>
+        <div class="panel-art" id="hero-art"></div>
+        <div class="panel-foot"><span>CLASS / STATIC</span><span>POWER / 00</span></div>
+      </div>
+
+      <a class="resume" id="resume" href="#" hidden>
+        <span class="resume-k">LAST SYNC</span>
+        <b id="resume-title"></b>
+        <span class="resume-arrow" aria-hidden="true">→</span>
+      </a>
+    </aside>
+  </section>
+
+  <div class="catalog">
+    <span class="catalog-label"><span class="catalog-signal" aria-hidden="true">///</span> FIELD OPERATIONS <b>互动实验室</b></span>
+    <span class="catalog-line" aria-hidden="true"></span>
+    <span class="catalog-count" id="rule-count">3 ITEMS</span>
+  </div>
+
+  <section class="grid" id="lab-grid" aria-label="实验室清单"></section>
+
+  <section class="notes" aria-label="使用说明">
+    <div class="note">
+      <span class="note-key">NOTE 01</span>
+      <p>点卡片，或按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd>，实验在新标签页打开；关掉标签页，就回到这张索引。</p>
+    </div>
+    <div class="note">
+      <span class="note-key">NOTE 02</span>
+      <p>实验按 1366 × 768 设计。投屏前按 F11 全屏，小窗口下实验内部会横向滚动。</p>
+    </div>
+    <div class="note">
+      <span class="note-key">NOTE 03</span>
+      <p>纯静态、零后端、零外部请求；断网也能跑，进度只存在本机。</p>
+    </div>
+  </section>
+</main>
+
+<footer class="colophon">
+  <span>LABS-PORTAL · v0.5</span>
+  <span>STATIC / NO EXTERNAL DEPS</span>
+  <span>BUILD <code>无 · 直接发布 site/</code></span>
+  <span class="colophon-right">TCB READY · SEE README</span>
+</footer>
+
+<noscript>
+  <div class="noscript">这张索引需要 JavaScript 来渲染卡片。请启用后刷新。</div>
+</noscript>
+
+<script src="data/labs.js"></script>
+<script src="assets/art.js"></script>
+<script src="assets/portal.js"></script>
+</body>
+</html>

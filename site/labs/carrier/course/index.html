@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>算法：从一架飞机到四架飞机 · 三年级信息科技</title>
+<link rel="stylesheet" href="css/deck.css">
+</head>
+<body>
+
+<div class="progress"><i id="bar"></i></div>
+<div class="lesson-tag" id="lesson-tag">第 1 课 · 算法</div>
+<!-- 版本号：跟实验室顶栏角标同一个数，写在 id 里而不是由脚本灌——
+     课件要能打印、能离线双击打开，不依赖 JS。改了实验室版本，
+     course/tools/check.cjs 会在与 ../js/app.js 的 VERSION 对账时失败。 -->
+<div class="ver-tag" id="ver-tag">CV-08 实验室 v1.1</div>
+
+<div id="stage">
+
+<!-- ==================================================== 01 封面 -->
+<section class="slide" data-tag="第 1 课 · 算法：从一架飞机到四架飞机">
+  <div class="sheet">
+    <div class="tb">
+      <span class="dot"></span>
+      <span class="tb-l">CV-08 · 飞行甲板</span>
+      <span class="tb-c">三年级信息科技 · 一课时</span>
+      <span class="tb-r">01</span>
+    </div>
+    <div class="body center">
+      <div class="anim kicker">第 1 课</div>
+      <h1 class="anim">算法：从一架飞机<br>到四架飞机</h1>
+      <p class="anim lead">甲板上只有四架飞机，可要让它们全部升空，
+        甲板上每天都在跑同一套步骤。把这套步骤说清楚，它就叫<strong>算法</strong>。</p>
+      <div class="anim seq" style="margin-top:10px">
+        <span class="s"><em>本课</em>顺序 · 分支 · 循环</span>
+        <span class="ar">→</span>
+        <span class="s"><em>学完</em>进实验室，自己把四架放飞</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 02 甲板是什么 -->
+<section class="slide" data-tag="第 1 课 · 我们要操作的地方">
+  <div class="sheet">
+    <div class="tb">
+      <span class="dot"></span>
+      <span class="tb-l">CV-08 · 飞行甲板</span>
+      <span class="tb-c">我们要操作的地方</span>
+      <span class="tb-r">02</span>
+    </div>
+    <div class="body">
+      <h2 class="anim">这块甲板上，一共只有几样东西</h2>
+      <div class="spread wide-right">
+        <div class="col">
+          <div class="anim card key">
+            <div class="card-h"><span>A</span><b>四架飞机</b></div>
+            <p>停在 P1 到 P5 的停机位上，有的油箱空、有的没挂弹，还有一架在下面的机库里。</p>
+          </div>
+          <div class="anim card">
+            <div class="card-h"><span>B</span><b>两个服务位</b></div>
+            <p>加油位 F 和挂弹位 W。飞机必须停到位子上，才能开始加油或挂弹。</p>
+          </div>
+          <div class="anim card">
+            <div class="card-h"><span>C</span><b>三个弹射位</b></div>
+            <p>停在弹射位上，点一下「放飞」，四秒后飞机就升空了。</p>
+          </div>
+          <div class="anim note">
+            <span class="n-k">注意</span>
+            <span>弹射位后面画着<strong>尾流危险区</strong>。那里还停着飞机的时候弹射，
+              后面的飞机会被吹翻 —— 这个「除非」待会儿就是分支结构。</span>
+          </div>
+        </div>
+        <div class="col">
+          <div class="anim w" data-widget="flow"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 03 什么是算法 -->
+<section class="slide" data-tag="第 1 课 · 算法就是把步骤说清楚">
+  <div class="sheet">
+    <div class="tb">
+      <span class="dot"></span>
+      <span class="tb-l">CV-08 · 飞行甲板</span>
+      <span class="tb-c">算法就是把步骤说清楚</span>
+      <span class="tb-r">03</span>
+    </div>
+    <div class="body">
+      <h2 class="anim">先说清一件事怎么做，再动手做</h2>
+      <p class="anim lead">把一架飞机弄上天，要做四件事。它们的先后<strong>不能换</strong>：
+        油还没加就去弹射，飞机飞不起来。</p>
+
+      <div class="anim seq">
+        <span class="s"><em>1</em>加油</span>
+        <span class="ar">→</span>
+        <span class="s"><em>2</em>挂弹</span>
+        <span class="ar">→</span>
+        <span class="s"><em>3</em>滑行到弹射位</span>
+        <span class="ar">→</span>
+        <span class="s"><em>4</em>放飞</span>
+      </div>
+
+      <div class="spread" style="margin-top:6px">
+        <div class="anim card ok">
+          <div class="card-h"><span>像</span><b>按菜谱做菜</b></div>
+          <p>先打蛋、再下锅、最后装盘。顺序一换，菜就做坏了。</p>
+        </div>
+        <div class="anim card">
+          <div class="card-h"><span>就是</span><b>顺序结构</b></div>
+          <p>一件事接一件事，从上往下走，中间不回头、不跳过。
+            这就是程序里的<strong>顺序结构</strong>。</p>
+        </div>
+      </div>
+
+      <div class="anim note">
+        <span class="n-k">计时</span>
+        <span>加油 8 秒 + 挂弹 6 秒 = <strong>14 秒</strong>。四架飞机每一架都要走一遍这 14 秒。</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 04 把四步排好 -->
+<section class="slide" data-tag="第 1 课 · 动手：把四步排好">
+  <div class="sheet">
+    <div class="tb">
+      <span class="dot"></span>
+      <span class="tb-l">CV-08 · 飞行甲板</span>
+      <span class="tb-c">动手：把四步排好</span>
+      <span class="tb-r">04</span>
+    </div>
+    <div class="body">
+      <h2 class="anim">现在轮到你：它们该按什么顺序点</h2>
+      <p class="anim">下面四个按钮是打乱的。从「第一步」开始，一直点到第四步。</p>
+      <div class="spread wide-left">
+        <div class="col">
+          <div class="anim w" data-widget="sort"></div>
+        </div>
+        <div class="col">
+          <div class="anim card key">
+            <div class="card-h"><span>想一想</span><b>为什么挂弹不能排在加油前面</b></div>
+            <p>顺序结构里，前面的步骤会<strong>改变</strong>后面的条件。
+              油没加满，就算挂好了弹，也还是不能弹射 —— 后面那一关根本过不去。</p>
+          </div>
+          <div class="anim card">
+            <div class="card-h"><span>换个说法</span><b>算法要有固定次序</b></div>
+            <p>同一件事，换成另一套顺序也能成，那说明你写的不是唯一的算法。
+              在甲板上，只有一种顺序真的能飞。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 05 分支 -->
+<section class="slide" data-tag="第 1 课 · 分支：要先判断">
+  <div class="sheet">
+    <div class="tb">
+      <span class="dot"></span>
+      <span class="tb-l">CV-08 · 飞行甲板</span>
+      <span class="tb-c">分支：要先判断</span>
+      <span class="tb-r">05</span>
+    </div>
+    <div class="body">
+      <h2 class="anim">「放飞」这一步，其实要先过三道关</h2>
+      <p class="anim">点一下「放飞」很容易。可是甲板不是每次都允许放飞。
+        程序里遇到「<strong>如果……就……</strong>」，那叫<strong>分支结构</strong>。</p>
+      <div class="spread wide-right">
+        <div class="col">
+          <div class="anim card">
+            <div class="card-h"><span>查</span><b>从第一条往下查</b></div>
+            <p>第一条不满足，就<strong>不往下走了</strong> —— 直接拒绝放飞。
+              所以「后面几条到底怎样」根本没被检查。</p>
+          </div>
+          <div class="anim dia">
+            <i class="d">燃油满吗</i><u>→</u>
+            <i class="d">挂弹够吗</i><u>→</u>
+            <i class="d">尾流区空吗</i><u>→</u>
+            <i class="y">放飞</i>
+          </div>
+          <div class="anim note">
+            <span class="n-k">易错</span>
+            <span>只要有一条<strong>不满足</strong>，就走「否」那一支：
+              不弹射，回去把条件补好。这就是循环要接上的地方。</span>
+          </div>
+        </div>
+        <div class="col">
+          <div class="anim w" data-widget="gate"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 06 循环 -->
+<section class="slide" data-tag="第 1 课 · 循环：同一套步骤重复做">
+  <div class="sheet">
+    <div class="tb">
+      <span class="dot"></span>
+      <span class="tb-l">CV-08 · 飞行甲板</span>
+      <span class="tb-c">循环：同一套步骤重复做</span>
+      <span class="tb-r">06</span>
+    </div>
+    <div class="body">
+      <h2 class="anim">四架飞机，要做四遍同样的事</h2>
+      <p class="anim">你不会为四架飞机写四份不同的步骤。你写<strong>一份</strong>，
+        然后说「对每一架都做一遍」。这就是<strong>循环结构</strong>。</p>
+      <div class="spread wide-left">
+        <div class="col">
+          <div class="anim w" data-widget="loop"></div>
+        </div>
+        <div class="col">
+          <div class="anim card ok">
+            <div class="card-h"><span>算</span><b>总时长 = 一架的时长 × 架数</b></div>
+            <p>一架整备 14 秒，四架 <strong>56 秒</strong>。八架就是 112 秒。
+              循环让程序变短，但<strong>花的力气一点没少</strong> —— 该等的还得等。</p>
+          </div>
+          <div class="anim card key">
+            <div class="card-h"><span>想一想</span><b>为什么实验室的时限是 6 分半</b></div>
+            <p>整备只占 56 秒，剩下的时间花在滑行和弹射上，而且甲板一次只能弹一架。
+              循环之外的那些「等」，才是这道题真正难的地方。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 07 三种结构并排 -->
+<section class="slide" data-tag="第 1 课 · 三种结构放在一起">
+  <div class="sheet">
+    <div class="tb">
+      <span class="dot"></span>
+      <span class="tb-l">CV-08 · 飞行甲板</span>
+      <span class="tb-c">三种结构放在一起</span>
+      <span class="tb-r">07</span>
+    </div>
+    <div class="body">
+      <h2 class="anim">一块甲板，同时用到了三种结构</h2>
+      <div class="three" style="margin-top:4px">
+        <div class="anim struct seq-s">
+          <h3>顺序</h3>
+          <p>加油 → 挂弹 → 滑行 → 放飞。一件接一件，不能换。</p>
+          <div class="dia"><i>加油</i><u>→</u><i>挂弹</i><u>→</u><i>滑行</i><u>→</u><i>放飞</i></div>
+          <div class="tiny">用在一架飞机的内部</div>
+        </div>
+        <div class="anim struct if-s">
+          <h3>分支</h3>
+          <p>三道关全部满足才准许放飞，否则回去补条件。</p>
+          <div class="dia"><i class="d">条件</i><u>→</u><i class="y">是</i><i class="n">否</i></div>
+          <div class="tiny">用在「放飞」这一步之前</div>
+        </div>
+        <div class="anim struct loop-s">
+          <h3>循环</h3>
+          <p>上面的整套步骤，对四架飞机各做一遍。</p>
+          <div class="dia"><i>i = 1</i><u>→</u><i>…</i><u>→</u><i>i + 1</i></div>
+          <div class="tiny">包住前面两段</div>
+        </div>
+      </div>
+
+      <div class="anim note" style="margin-top:6px">
+        <span class="n-k">串起来</span>
+        <span>先<strong>顺序</strong>做好一架，再用<strong>分支</strong>判断它能不能放飞，
+          最后用<strong>循环</strong>把这件事对每一架都做一遍。
+          三段合起来，就是这块甲板上的完整算法。</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 08 辨认 -->
+<section class="slide" data-tag="第 1 课 · 动手：这三段是什么结构">
+  <div class="sheet">
+    <div class="tb">
+      <span class="dot"></span>
+      <span class="tb-l">CV-08 · 飞行甲板</span>
+      <span class="tb-c">动手：这三段是什么结构</span>
+      <span class="tb-r">08</span>
+    </div>
+    <div class="body">
+      <h2 class="anim">下面三段都来自这块甲板，各是哪一种</h2>
+      <div class="spread wide-left">
+        <div class="col">
+          <div class="anim w" data-widget="judge"></div>
+        </div>
+        <div class="col">
+          <div class="anim card key">
+            <div class="card-h"><span>窍门</span><b>看有没有「如果」和「每一」</b></div>
+            <p>出现「如果……就……」，一定是分支；出现「对每一个都……」，一定是循环；
+              都没有，只是依次做事，那就是顺序。</p>
+          </div>
+          <div class="anim card">
+            <div class="card-h"><span>再想</span><b>顺序和循环会混</b></div>
+            <p>循环里面本来就有顺序。区别是：<strong>循环会重复</strong>，
+              而顺序只走一遍。代码里没有「重复」这个字眼，就不是循环。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 09 规则变了 -->
+<section class="slide" data-tag="第 1 课 · 规则一变，算法就得改">
+  <div class="sheet">
+    <div class="tb">
+      <span class="dot"></span>
+      <span class="tb-l">CV-08 · 飞行甲板</span>
+      <span class="tb-c">规则一变，算法就得改</span>
+      <span class="tb-r">09</span>
+    </div>
+    <div class="body">
+      <h2 class="anim">同样四架飞机，后面的关卡多了哪些麻烦</h2>
+      <p class="anim">算法不是背下来的。规则一改，循环体里就得多一步，顺序里就得多一段。</p>
+
+      <table class="t anim">
+        <thead>
+          <tr><th>关卡</th><th>规则变了什么</th><th>算法跟着怎么变</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>C01 黎明出动</b></td>
+            <td>四架都走同一套整备，三个弹射位随便挑</td>
+            <td>就是本课画的那张流程图</td>
+          </tr>
+          <tr>
+            <td><b>C03 交替甲板</b></td>
+            <td>只剩 1 号弹射位能用，而它压在着舰带上</td>
+            <td>每放一架，还得先让开跑道才能接下一架 —— 顺序里多了一段</td>
+          </tr>
+          <tr>
+            <td><b>C05 重载波次</b></td>
+            <td>两种机型：螺旋桨预警机整备慢 4 秒，还得先折起机翼</td>
+            <td>循环体里多一步「折翼」，而且它只能上 1 号位</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="anim note">
+        <span class="n-k">记住</span>
+        <span>写算法的力气，大部分花在「<strong>哪一步不能换位置</strong>」上。
+          顺序、条件、重复次数，这三样想清楚了，程序自然就出来了。</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 10 小结 -->
+<section class="slide" data-tag="第 1 课 · 这一课记住三句话">
+  <div class="sheet">
+    <div class="tb">
+      <span class="dot"></span>
+      <span class="tb-l">CV-08 · 飞行甲板</span>
+      <span class="tb-c">这一课记住三句话</span>
+      <span class="tb-r">10</span>
+    </div>
+    <div class="body center">
+      <div class="anim seq">
+        <span class="s"><em>顺序</em>一件接一件，不能换</span>
+      </div>
+      <div class="anim seq">
+        <span class="s"><em>分支</em>如果条件不满足，就不做</span>
+      </div>
+      <div class="anim seq">
+        <span class="s"><em>循环</em>同一套步骤，对每一架都做一遍</span>
+      </div>
+      <p class="anim lead" style="margin-top:12px">甲板上的四架飞机，就是这三种结构拼起来的一段算法。
+        现在你可以自己去操作它了。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 11 进实验室 -->
+<section class="slide" data-tag="第 1 课 · 进实验室">
+  <div class="sheet">
+    <div class="tb">
+      <span class="dot"></span>
+      <span class="tb-l">CV-08 · 飞行甲板</span>
+      <span class="tb-c">进实验室</span>
+      <span class="tb-r">11</span>
+    </div>
+    <div class="body center">
+      <div class="anim kicker">现在轮到你</div>
+      <h1 class="anim">去甲板上把四架放飞</h1>
+      <p class="anim lead">第一关「黎明出动」，六分半。按你刚才排好的顺序：<br>
+        先给游隼 01 加油，再挂弹，滑到弹射位，然后记得先把尾流区清空。</p>
+      <div class="anim btn-row" style="margin-top:8px">
+        <a class="gate" href="../index.html">进入 CV-08 飞行甲板 →</a>
+      </div>
+      <div class="anim note" style="margin-top:14px;max-width:44em">
+        <span class="n-k">任务</span>
+        <span>进实验室后先按 <strong>空格</strong> 开始，再点甲板上的飞机。
+          卡住了就看左侧的「启动程序」清单，它会一步一步告诉你该做什么。</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="hud">
+  <button id="prev" type="button">上一页</button>
+  <span id="pagenum">01 / 11</span>
+  <button id="next" type="button">下一页</button>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/widgets.js"></script>
+<script src="js/deck.js"></script>
+</body>
+</html>

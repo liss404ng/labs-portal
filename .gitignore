@@ -1,1 +1,5 @@
-# placeholder
+# local snapshots created by .\deploy.ps1 -Backup
+backups/
+# editor / OS junk
+*.tmp
+.DS_Store
