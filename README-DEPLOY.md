@@ -103,14 +103,13 @@ cd D:\DSH=WORK\labs-portal
 
 ## GitHub 镜像
 
-同一份内容也放在 <https://github.com/liss404nf/labs-portal>（公开，`main` 分支，
-单个提交）。这台机器上没有 git，所以推送走 GitHub REST API，脚本是
+同一份内容也放在 <https://github.com/liss404ng/labs-portal>（公开，`main` 分支；先前那版镜像在 <https://github.com/liss404nf/labs-portal>，两个账号互不相通，推送时要指定 `-Owner`）。这台机器上没有 git，所以推送走 GitHub REST API，脚本是
 `tools\push-github.ps1`：
 
 ```powershell
 $env:GH_TOKEN = "ghp_…"          # classic token，勾 repo 即可
 .\tools\push-github.ps1 -DryRun  # 先看要推哪些文件
-.\tools\push-github.ps1          # 建仓库（已存在就复用）+ 一个提交
+.\tools\push-github.ps1 -Owner liss404ng   # 建仓库（已存在就复用）+ 一个提交
 ```
 
 它排除 `backups/`、`__*.html` 调试页和 `*.log`，其余原样推上去；`-Owner` 留空就用
