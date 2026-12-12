@@ -259,23 +259,26 @@
         <li class="chain-i" id="ch-arm"><b></b><span>授权</span></li>
       </ul>
 
-      <button type="button" class="guard" id="guard" aria-pressed="false" aria-label="保险盖：提起后才能击发">
-        <i class="guard-bar"></i>
-        <span class="guard-t">保险盖</span>
-      </button>
-
       <button type="button" class="mush" id="btn-fire" disabled aria-label="击发按钮">
         <i class="mush-cap"></i>
         <span class="mush-t">击发</span>
       </button>
       <p class="mush-hint" id="fire-hint">先判敌</p>
 
-      <div class="belt" id="belt" aria-hidden="true">
-        <i></i><i></i><i></i><i></i>
+      <!-- 余弹：机械计数窗 + 转轮弹鼓（米格式，打一发滚一格） -->
+      <div class="feed" id="feed">
+        <div class="cnt" id="cnt" role="img" aria-label="余弹 4 发">
+          <span class="cnt-body" aria-hidden="true"><i class="cnt-strip" id="cnt-strip"><b>4</b><b>3</b><b>2</b><b>1</b><b>0</b></i></span>
+          <span class="cnt-k">余弹</span>
+        </div>
+        <div class="drum" id="drum" aria-hidden="true">
+          <i class="dr-ring" id="dr-ring"><i class="dr-ch"></i><i class="dr-ch"></i><i class="dr-ch"></i><i class="dr-ch"></i></i>
+          <i class="dr-hub"></i>
+        </div>
       </div>
       <i class="reload" aria-hidden="true"><i id="fire-reload"></i></i>
 
-      <p class="wing-n" id="fire-note">判敌 → 提盖<br>→ 压钮</p>
+      <p class="wing-n" id="fire-note">判敌 → 压钮<br>四发弹</p>
 
       <dl class="shtab fill-i">
         <div><dt>弹种</dt><dd>曳光杀伤榴弹</dd></div>
@@ -335,7 +338,7 @@
         <i>4</i>
         <div>
           <b>炮关：判完敌再开火</b>
-          <p>判成<b>敌</b>的航迹要再等两圈，机器才解得出提前量：屏上画出箭头、右翼「诸元」「跟踪」两盏链灯亮起。然后<b>提起保险盖</b>，压下面那颗<b>红色大钮</b>（或按空格）。四发弹，装填五秒。</p>
+          <p>判成<b>敌</b>的航迹要再等两圈，机器才解得出提前量：屏上画出箭头、右翼「诸元」「跟踪」两盏链灯亮起，压右翼那颗<b>红色大钮</b>（或按空格）就能打。四发弹，右翼的<b>余弹窗</b>和<b>转轮</b>打一发滚一格，打空就没了。</p>
         </div>
       </li>
     </ol>
@@ -397,7 +400,7 @@
         <p><b>判性</b>　航迹行里点 敌 / 友；有友军应答的航迹起批时自动判友。判错了可以重点。</p>
         <p><b>虚警</b>　拿噪声起了批、三圈内没跟上，就记一次虚警（告警灯亮）。及时撤销不计。</p>
         <p><b>回放</b>　点底部胶片条回到任意一圈，画面冻结重画；点「回到实时」或按 Esc 恢复。</p>
-        <p><b>开火</b>　判敌后等机器解出提前量，屏上箭头一亮就<b>提起保险盖</b>、压红色击发钮（空格同效）。四发弹，装填五秒。</p>
+        <p><b>开火</b>　判敌后等机器解出提前量，屏上箭头一亮就压红色击发钮（空格同效）。四发弹，装填五秒；右翼的机械<b>余弹窗</b>和<b>转轮</b>打一发滚一格。</p>
         <p><b>键位</b>　空格 暂停 / 继续（有炮的任务里 = 击发），R 重来，← → 逐圈，1 / 2 / 3 / 4 换任务，? 说明。</p>
       </div>
     </div>

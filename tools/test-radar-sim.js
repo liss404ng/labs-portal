@@ -234,7 +234,6 @@ console.log('\n== S04 高炮指挥仪：起批、判敌、解算提前量、开�
   /* 脚本炮手：判敌 → 解算提前点 → 包线内就开炮，装填一好再打 */
   const sim = new SIM.Sim(lv, {});
   sim.running = true;
-  sim.setCover(true);   /* 炮手先把保险盖提起来 */
   let shots = 0;
   guard = 0;
   while (guard++ < 60000) {
@@ -272,38 +271,21 @@ console.log('\n== S04 高炮指挥仪：起批、判敌、解算提前量、开�
   ok(killedTracks.length >= 1, '击落的航迹标为 killed（' + killedTracks.length + ' 条）');
   ok(!sim.entities.some((e) => e.breached), '目标没压进近界');
 
-  /* 保险盖联锁：盖着压不动击发钮，提起来才给授权 */
+  /* 余弹：打空就报 noammo，弹量不许变负数；护盖联锁已经整段拆掉 */
   const sl = new SIM.Sim(lv, {});
   sl.running = true;
-  guard = 0;
-  let sawCover = false;
-  while (guard++ < 60000) {
-    sl.step(0.02);
-    const tr = sl.tracks.filter((t) => t.state === 'live' && t.entId && t.cls === 'foe')[0];
-    if (tr && sl.gunReady(tr).why === 'cover') {
-      ok(true, '保险盖盖着不能击发（why=cover）');
-      const before = sl.weapon.ammo;
-      ok(!sl.fire(tr, tr.x, tr.y).ok, '盖着时 fire 也打不出去');
-      ok(sl.weapon.ammo === before, '被保险盖挡住不耗弹');
-      ok(sl.setCover(true) === true && sl.weapon.cover === true, '提起保险盖');
-      const g2 = sl.gunReady(tr);
-      ok(g2.ok || g2.why === 'reload', '提盖后授权');
-      sawCover = true;
-      break;
-    }
-    if (!sl.tracks.length) {
-      const b = freshBlip(sl, 'target');
-      if (b) sl.tryMark(b.x, b.y);
-    } else {
-      sl.tracks.forEach((t) => { if (t.cls !== 'foe') sl.classify(t.id, 'foe'); });
-    }
-  }
-  ok(sawCover, '能走到保险盖这一关（目标进炮火界且解出诸元）');
+  const fakeTr = { id: 'T0', state: 'live', cls: 'foe', entId: 'E1', vx: 0.1, vy: 0.1, x: 5, y: 5 };
+  sl.weapon.ammo = 0;
+  const g0 = sl.gunReady(fakeTr);
+  ok(!g0.ok && g0.why === 'noammo', '弹尽后 gunReady 报 noammo');
+  ok(!('cover' in sl.weapon), '武器状态里没有护盖字段（护盖已拆）');
+  ok(typeof sl.setCover === 'undefined', 'setCover 接口已移除');
+  sl.weapon.ammo = sl.weapon.ammo0;
+  ok(sl.gunReady(fakeTr).ok, '余弹回满后能打（noammo 不残留）');
 
   /* 装填门：开一炮后立刻再问，必须被装填挡住 */
   const s1 = new SIM.Sim(lv, {});
   s1.running = true;
-  s1.setCover(true);
   guard = 0;
   while (guard++ < 60000) {
     s1.step(0.02);
@@ -327,7 +309,6 @@ console.log('\n== S04 高炮指挥仪：起批、判敌、解算提前量、开�
   /* 打偏：瞄在提前点 3 公里外 —— 弹着点附近没目标，不许赖成击落 */
   const s2 = new SIM.Sim(lv, {});
   s2.running = true;
-  s2.setCover(true);
   guard = 0;
   let firedMiss = false;
   while (guard++ < 60000) {

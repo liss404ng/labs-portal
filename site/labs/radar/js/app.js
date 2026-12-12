@@ -77,7 +77,7 @@
         },
         /* 无头截图里 requestAnimationFrame 不一定跑得起来，手动刷一遍面板 */
         sync: function () {
-          updateHud(); renderTracks(); renderGun(S.sim, S.frozen || null); syncGuard(S.sim.weapon.cover); syncWingLamps();
+          updateHud(); renderTracks(); renderGun(S.sim, S.frozen || null); syncWingLamps();
         }
       };
     }
@@ -169,12 +169,6 @@
     setLamp('ch-lock', false);
     setLamp('ch-solv', false);
     setLamp('ch-arm', false);
-    var g = $('guard');
-    if (g) {
-      g.classList.remove('is-open');
-      g.classList.toggle('is-locked', !hasGun);
-      g.setAttribute('aria-pressed', 'false');
-    }
     var btn = $('btn-fire');
     if (btn) {
       btn.disabled = true;
@@ -189,10 +183,9 @@
     }
     var fr = $('fire-reload');
     if (fr) fr.style.width = '0%';
-    var belt = $('belt');
-    if (belt) belt.innerHTML = '<i></i><i></i><i></i><i></i>';
+    renderFeed(hasGun ? lv.weapon.ammo : 0, hasGun ? lv.weapon.ammo : 0, hasGun);
     var note = $('fire-note');
-    if (note) note.innerHTML = hasGun ? '判敌 → 提盖<br>→ 压钮' : '本机<br>未装炮位';
+    if (note) note.innerHTML = hasGun ? '判敌 → 压钮<br>四发弹' : '本机<br>未装炮位';
     syncWingLamps();
   }
 
@@ -341,25 +334,19 @@
     var rb = $('gun-reload');
     if (rb) rb.style.width = (pr * 100).toFixed(1) + '%';
 
-    /* 击发台：弹链与装填条跟弹量走 */
-    var belt = $('belt');
-    if (belt) {
-      var bh = '';
-      for (var j = 0; j < ws.ammo0; j++) bh += '<i class="' + (j >= ws.ammo ? 'spent' : '') + '"></i>';
-      if (belt.innerHTML !== bh) belt.innerHTML = bh;
-    }
+    /* 击发台：机械余弹窗与转轮跟弹量走 */
+    renderFeed(ws.ammo, ws.ammo0, true);
     var fr = $('fire-reload');
     if (fr) fr.style.width = (pr * 100).toFixed(1) + '%';
 
     /* 开炮链三灯：跟踪 → 诸元 → 授权 */
     var gateAll = sim.gunReady(snap ? null : tr);
     var linked = !!tr && tr.state === 'live';
-    var solved = linked && (gateAll.ok || gateAll.why === 'cover');
-    var armed = !!(sim.weapon && sim.weapon.cover);
+    var solved = linked && gateAll.why !== 'nosol';
+    var armed = !!gateAll.ok;
     setLamp('ch-lock', linked);
     setLamp('ch-solv', solved);
     setLamp('ch-arm', armed);
-    syncGuard(armed);
 
     /* 开炮键：能打就亮，不能打就说清楚为什么 */
     var btn = $('btn-fire');
@@ -378,7 +365,6 @@
                     gate.why === 'noammo' ? '弹尽' :
                   gate.why === 'reload' ? '装填 ' + Math.max(0, gate.left).toFixed(1) + ' 秒' :
                     gate.why === 'outrange' ? '包线外 ' + gate.d.toFixed(1) + ' 公里' :
-                      gate.why === 'cover' ? '提起保险盖再压钮' :
                       '待命';
       if (hint && hint.textContent !== why) hint.textContent = why;
 
@@ -430,20 +416,28 @@
           : g.why === 'outrange' ? '目标还在炮火界外 ' + g.d.toFixed(1) + ' 公里'
           : g.why === 'reload' ? '装填中，还剩 ' + Math.max(0, g.left).toFixed(1) + ' 秒'
             : g.why === 'noammo' ? '弹尽'
-              : g.why === 'cover' ? '保险盖还盖着 —— 先把它提起来'
               : g.why === 'farmiss' ? '瞄得太远了，炮弹够不着'
                 : '现在还打不了';
   }
 
-  /* 击发台：护盖与拨杆同步（灯用全局 setLamp） */
-  function syncGuard(open) {
-    var g = $('guard');
-    if (!g) return;
-    g.classList.toggle('is-open', !!open);
-    g.classList.toggle('is-locked', !S.sim.weapon);
-    g.setAttribute('aria-pressed', open ? 'true' : 'false');
-    var note = $('fire-note');
-    if (note) note.innerHTML = open ? '盖已提起<br>压钮即击发' : '判敌 → 提盖<br>→ 压钮';
+  /* 余弹机械显示：计数窗的转筒往下滚一格，转轮同时转 90°，打空的那一格变暗。
+     这是值机员唯一能"数出来"的东西 —— 比一排小灯更像真机上的弹药计数器。 */
+  function renderFeed(ammo, ammo0, on) {
+    var cnt = $('cnt'), strip = $('cnt-strip'), ring = $('dr-ring'), drum = $('drum');
+    if (!cnt || !strip) return;
+    var max = Math.max(1, ammo0 | 0);
+    var n = Math.max(0, Math.min(max, ammo | 0));
+    var spent = max - n;
+    var b0 = strip.firstElementChild;
+    var h = b0 ? (parseFloat(getComputedStyle(b0).height) || 30) : 30;
+    strip.style.transform = 'translateY(' + (-spent * h).toFixed(2) + 'px)';
+    cnt.classList.toggle('is-empty', !on || n <= 0);
+    cnt.setAttribute('aria-label', on ? ('余弹 ' + n + ' 发') : '本关没有炮位');
+    if (ring) ring.style.transform = 'rotate(' + (-spent * 90) + 'deg)';
+    if (drum) {
+      var chs = drum.querySelectorAll('.dr-ch');
+      for (var i = 0; i < chs.length; i++) chs[i].classList.toggle('is-spent', i < spent);
+    }
   }
 
   function syncWingLamps() {
@@ -536,17 +530,6 @@
     $('btn-live').addEventListener('click', clearScrub);
     var fireBtn = $('btn-fire');
     if (fireBtn) fireBtn.addEventListener('click', fireGun);
-
-    /* 保险盖：提起来才给击发钮解锁；盖着时压钮没有机械行程 */
-    var guardEl = $('guard');
-    if (guardEl) {
-      guardEl.addEventListener('click', function () {
-        var sim = S.sim;
-        if (!sim.weapon || S.frozen) return;
-        var open = sim.setCover(!sim.weapon.cover);
-        syncGuard(open);
-      });
-    }
 
     /* 发射机拨杆：只是值机面上的状态，不参与评分 */
     ['sw-pwr', 'sw-fan', 'sw-ant'].forEach(function (id) {

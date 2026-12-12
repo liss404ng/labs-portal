@@ -82,7 +82,6 @@
       ammo: wp.ammo || 4, ammo0: wp.ammo || 4,
       reload: wp.reload || 5,        /* 装填（sim 秒） */
       reloading: 0,
-      cover: false,                  /* 保险盖：提起来才允许击发（物理联锁） */
       shots: [],                     /* 飞行中的弹丸 */
       fx: [],                        /* 爆炸特效（画面衰减用） */
       kills: 0, fired: 0
@@ -460,19 +459,9 @@
       ? Math.sqrt(ent.x * ent.x + ent.y * ent.y)
       : Math.sqrt(tr.x * tr.x + tr.y * tr.y);
     if (r > w.rangeKm) return { ok: false, why: 'outrange', d: r - w.rangeKm };
-    /* 保险盖是物理联锁：盖着就压不到击发钮。放在最后 —— 前面都成了才轮到它说话 */
-    if (!w.cover) return { ok: false, why: 'cover' };
     return { ok: true, r: r };
   };
 
-  /* 保险盖：值机员手动提起/落下。盖着时击发钮压不下去（gunReady 里挡）。 */
-  Sim.prototype.setCover = function (v) {
-    var w = this.weapon;
-    if (!w) return false;
-    w.cover = !!v;
-    this.say(v ? '保险盖提起 —— 击发钮解锁' : '保险盖落下 —— 击发钮锁定', v ? 'warn' : 'dim');
-    return w.cover;
-  };
 
   /* 开炮：装定瞄准点（世界坐标）。弹丸 tFlight 秒后到点爆炸，命中判定在 detonate。 */
   Sim.prototype.fire = function (tr, ax, ay) {
@@ -567,7 +556,7 @@
     }).length;
     var total = this.entities.filter(function (e) { return e.kind === 'raid'; }).length;
     return {
-      ammo: w.ammo, ammo0: w.ammo0, reloading: w.reloading, cover: w.cover,
+      ammo: w.ammo, ammo0: w.ammo0, reloading: w.reloading,
       rangeKm: w.rangeKm, nearKm: w.nearKm, tFlight: w.tFlight,
       kills: w.kills, fired: w.fired, leaked: leaked, total: total
     };
