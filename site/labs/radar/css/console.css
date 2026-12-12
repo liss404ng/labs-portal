@@ -1,13 +1,15 @@
 /* ==========================================================================
-   警戒雷达 · 圆周扫描显示器
-   防空警戒雷达操作台 —— 灰绿烤漆金属 / 圆形示波管 / 胶木旋钮 / 纸带记录
-   ========================================================================== */
+   閻犫偓閿旇棄鐏婇梻鍡欐焿閹?鐠?闁革箑妫楅幊鍡涘箥椤愶絽浼庨柡鍕⒔閵囨岸宕?   闂傚啳灏欓埞鏍媰閿旇棄鐏婇梻鍡欐焿閹活亪骞欏鍕▕闁?闁炽儲鏌￠埀?闁诲繑澹嗙挒銏ゆ倻閵堝棛绀傞梺鍙夊灥閻?/ 闁革箑妫楅懜鎵矆閻戞ê鐨剧紒?/ 闁煎疇鍩栧﹢顏堝籍鐎ｎ喗灏?/ 缂佸墽顭堥悽顐ゆ媼閺夎法绉?   ========================================================================== */
 
 :root{
+  --fs: 1.5;
+  --w-wing: calc(156px + 44px * (var(--fs) - 1));
+  --w-rack: calc(392px + 96px * (var(--fs) - 1));
+  --w-fire: calc(186px + 44px * (var(--fs) - 1));
   --mono: ui-monospace, "SF Mono", "Consolas", "Cascadia Mono", monospace;
   --sans: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 
-  /* 烤漆金属：灯光从左上打过来 */
+  /* 闁绘垯鍊栫槐妤呮煂閹存繄娼ｉ柨娑欐皑娴煎懘宕楁径澶岀煠鐎归潻缂氱粭鍌炲箥閹惧湱绠栭柡?*/
   --m-1: #6d7361;
   --m-2: #565c4b;
   --m-3: #464c3e;
@@ -15,13 +17,13 @@
   --m-5: #2b3027;
   --edge: #23271f;
 
-  /* 刻字 */
+  /* 闁告帟顕ч悺?*/
   --ink: #e4ead4;
   --ink-2: #b9c2a7;
   --ink-3: #98a189;
   --ink-4: #7c8571;
 
-  /* 磷光屏 */
+  /* 缁炬儳鍢查崢婊呬沪?*/
   --phos: #bdf58f;
   --phos-hot: #e9ffc4;
   --phos-dim: #7fb45e;
@@ -51,7 +53,7 @@ body{
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---------------------------------------------------------------- 房间底色 */
+/* ---------------------------------------------------------------- 闁规潙娼″Λ鎸庢償閺団€愁棌 */
 
 .room{
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
@@ -72,15 +74,15 @@ body{
   background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.014) 0 1px, transparent 1px 3px);
 }
 
-/* ---------------------------------------------------------------- 机箱外壳 */
+/* ---------------------------------------------------------------- 闁哄牐娅ｉ鍫熷緞閺嵮嶇处 */
 
 .cabinet{
   position: absolute; left: 50%; top: 50%;
-  margin: -450px 0 0 -850px;
+  margin: -490px 0 0 -850px;
   z-index: 1;
   isolation: isolate;
   width: 1700px;
-  height: 900px;
+  height: 980px;
   transform: scale(var(--k, 1));
   transform-origin: center center;
   display: grid;
@@ -98,7 +100,7 @@ body{
     0 2px 6px rgba(0,0,0,.6);
   overflow: hidden;
 }
-/* 油污与磨损：几条极淡的斜痕 */
+/* 婵炲矁顫夐挅鍕▔鎼达綇绱欓柟鍦櫐缁变即宕欓悩铏拫闁哄鐒︾拹浼存儍閸曨剚鐏橀柣?*/
 .cabinet::after{
   content:""; position: absolute; inset: 0; pointer-events: none; z-index: 6;
   background:
@@ -109,7 +111,7 @@ body{
   mix-blend-mode: normal; opacity: .9;
 }
 
-/* ---------------------------------------------------------------- 顶部铭牌 */
+/* ---------------------------------------------------------------- 濡炪倕鐖奸崕鎾煣椤撶姴顤?*/
 
 .plate{
   position: relative;
@@ -130,24 +132,24 @@ body{
 
 .plate-id{ display: grid; gap: 1px; min-width: 0; }
 .plate-id b{
-  font: 600 13px/1.15 var(--sans);
+  font: 600 calc(13px * var(--fs))/1.15 var(--sans);
   letter-spacing: .16em;
   color: var(--ink);
   text-shadow: 0 1px 0 rgba(0,0,0,.75);
 }
 .plate-id span{
-  font: 500 10px/1.4 var(--sans);
+  font: 500 calc(10px * var(--fs))/1.4 var(--sans);
   letter-spacing: .08em;
   color: var(--ink-3);
 }
 .plate-id em{
-  font: 400 9.5px/1.4 var(--sans);
+  font: 400 calc(9.5px * var(--fs))/1.4 var(--sans);
   font-style: normal;
   letter-spacing: .1em;
   color: var(--ink-4);
 }
 
-/* 任务条：像一块钉上去的搪瓷小牌 */
+/* 濞寸姾顕ф慨鐔煎级閳藉懐绐楅柛宥呯箣缁旀挳宕稿Δ鍛珶濞戞挸锕ら獮鎾绘儍閸曨剚鍎戦柣鈥冲槻閻剟鎮?*/
 .plate-task{
   display: grid; gap: 2px;
   justify-self: start;
@@ -159,12 +161,12 @@ body{
   min-width: 0;
 }
 .task-k{
-  font: 500 8.5px/1 var(--sans);
+  font: 500 calc(8.5px * var(--fs))/1 var(--sans);
   letter-spacing: .1em;
   color: var(--ink-4);
 }
 .plate-task b{
-  font: 600 13px/1.25 var(--sans);
+  font: 600 calc(13px * var(--fs))/1.25 var(--sans);
   letter-spacing: .05em;
   color: var(--phos);
   text-shadow: 0 0 12px rgba(160,235,120,.35), 0 1px 0 rgba(0,0,0,.8);
@@ -172,19 +174,19 @@ body{
 }
 .plate-task b #lv-no{ color: var(--amber); }
 .task-goal{
-  font: 400 11px/1.35 var(--sans);
+  font: 400 calc(11px * var(--fs))/1.35 var(--sans);
   color: var(--ink-2);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
 .plate-sn{
   display: flex; align-items: center; justify-content: flex-end; gap: 10px;
-  font: 500 8.5px/1 var(--mono);
+  font: 500 calc(8.5px * var(--fs))/1 var(--mono);
   letter-spacing: .18em;
   color: var(--ink-4);
 }
 
-/* 铆钉 */
+/* 闂佹儳妫濋幏?*/
 .rivet{
   position: absolute; width: 7px; height: 7px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #9aa48a, #5d6453 46%, #2b3025 78%);
@@ -196,20 +198,20 @@ body{
 .rv3{ left: 8px;  bottom: 8px; }
 .rv4{ right: 8px; bottom: 8px; }
 
-/* ---------------------------------------------------------------- 主区 */
+/* ---------------------------------------------------------------- 濞戞捁顕х亸?*/
 
 .desk{
   display: grid;
-  grid-template-columns: 156px minmax(0, 1fr) 392px;
+  grid-template-columns: var(--w-wing) minmax(0, 1fr) var(--w-rack);
   gap: 14px;
   padding: 14px 18px 10px;
   min-height: 0;
 }
-/* 有炮的关卡才把右边的击发台接上 */
-body.has-gun .desk{ grid-template-columns: 156px minmax(0, 1fr) 392px 186px; }
+/* 闁哄牆顦遍崑鏍儍閸曨偄褰犻柛妞诲墲婢х娀骞庢繝鍌氱閺夊牆婀卞▓鎴﹀礄鐠囨彃绲洪柛娆戝鐢瓨绋?*/
+body.has-gun .desk{ grid-template-columns: var(--w-wing) minmax(0, 1fr) var(--w-rack) var(--w-fire); }
 body:not(.has-gun) .wing-fire{ display: none; }
 
-/* ---------------------------------------------------------------- 侧翼：发射机 / 击发台 */
+/* ---------------------------------------------------------------- 濞撴皜鍛扳偓鍐晬濮橆剙绲洪悘蹇撳濠р偓 / 闁告垼顕цぐ鍌炲矗?*/
 
 .wing{
   position: relative;
@@ -235,24 +237,36 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .wing-h{
   display: flex; align-items: center; gap: 6px;
   margin: 0 0 1px;
-  font: 600 11.5px/1.1 var(--sans);
+  font: 600 calc(11.5px * var(--fs))/1.1 var(--sans);
   letter-spacing: .05em; color: var(--ink);
   text-shadow: 0 1px 0 rgba(0,0,0,.6);
 }
 .wing-h i{
-  font: 700 7.5px/1 var(--mono); font-style: normal;
+  font: 700 calc(7.5px * var(--fs))/1 var(--mono); font-style: normal;
   letter-spacing: .06em; color: #20241b;
   background: var(--ink-3);
   padding: 3px 3px 2px; border-radius: 1px;
 }
 .wing-n{
   margin: 2px 0 0;
-  font: 400 8.5px/1.65 var(--sans);
+  font: 400 calc(8.5px * var(--fs))/1.65 var(--sans);
   color: var(--ink-4); letter-spacing: .02em;
 }
 .wing-n b{ font-family: var(--mono); color: var(--ink-2); font-weight: 600; }
 
-/* --- 电压表 --- */
+/* 闁告瑦鍨甸惃鐘诲嫉閸濆嫬妫橀柡浣稿簻缁辨澘顔忛敂鐣屽灱缂佹稒鍎宠ぐ鍝ユ嫚缂佹ɑ娈堕柨娑樺缁斿鎮扮仦鑲╊伇濡炪倗娅㈢槐婵堚偓娑欘殔瑜板潡寮ㄩ幆褋浜ｉ柛姘凹缁″啯绋夊鍕獥闁规悶鍊栭崹姘▔閳ь剟宕?*/
+.wing-spec{
+  margin-top: calc(4px * var(--fs));
+  margin: 4px 0 0;
+  display: grid; gap: 2px;
+  font: 400 calc(9px * var(--fs))/1.5 var(--sans);
+  color: var(--ink-4);
+}
+.wing-spec > div{ display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.wing-spec dt{ letter-spacing: .04em; white-space: nowrap; }
+.wing-spec dd{ margin: 0; font-family: var(--mono); color: var(--ink-2); white-space: nowrap; }
+
+/* --- 闁汇垽娼х敮鍥╂偘?--- */
 
 .vm{
   position: relative; height: 62px;
@@ -266,7 +280,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   border-top: 1.5px solid rgba(46,50,36,.5);
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
 }
-.vm::after{   /* 刻度小齿 */
+.vm::after{   /* 闁告帟顕х€瑰磭浜歌箛娑樷枏 */
   content:""; position: absolute; inset: 0;
   background: repeating-conic-gradient(from 0deg at 50% 108%, rgba(46,50,36,.55) 0deg 0.7deg, transparent .7deg 7deg);
   -webkit-mask: radial-gradient(circle at 50% 108%, transparent 0 62%, #000 63% 70%, transparent 71%);
@@ -284,12 +298,12 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 .vm-min, .vm-max{
   position: absolute; bottom: 3px;
-  font: 600 7px/1 var(--mono); color: rgba(38,42,30,.7);
+  font: 600 calc(7px * var(--fs))/1 var(--mono); color: rgba(38,42,30,.7);
 }
 .vm-min{ left: 6px; } .vm-max{ right: 6px; }
-.vm-u{ position: absolute; left: 0; right: 0; top: 3px; text-align: center; font: 600 7.5px/1 var(--sans); color: rgba(38,42,30,.66); }
+.vm-u{ position: absolute; left: 0; right: 0; top: 3px; text-align: center; font: 600 calc(7.5px * var(--fs))/1 var(--sans); color: rgba(38,42,30,.66); }
 
-/* --- 拨杆开关 --- */
+/* --- 闁规灚鍔嶅灞筋嚕閳ь剟宕?--- */
 
 .sws{ display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
 .sw{
@@ -298,7 +312,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   background: linear-gradient(180deg, #262c22, #1a2017);
   border: 1px solid #0e130c; border-radius: 2px;
   color: var(--ink-4);
-  font: 600 9px/1 var(--sans); letter-spacing: .02em;
+  font: 600 calc(9px * var(--fs))/1 var(--sans); letter-spacing: .02em;
   transition: color .12s;
 }
 .sw i{
@@ -317,12 +331,12 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .sw.is-on i::after{ top: 2px; }
 .sw:active i::after{ transform: scaleY(.92); }
 
-/* --- 灯排 --- */
+/* --- 闁诲浚鍨辩敮?--- */
 
 .wl{ display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .wl-i{
   display: grid; grid-template-columns: 12px minmax(0, 1fr); align-items: center; gap: 6px;
-  font: 500 9.5px/1 var(--sans); color: var(--ink-4);
+  font: 500 calc(9.5px * var(--fs))/1 var(--sans); color: var(--ink-4);
 }
 .wl-i b{
   width: 10px; height: 10px; border-radius: 50%;
@@ -341,7 +355,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 .wl-i.is-on{ color: var(--ink-2); }
 
-/* --- 击发台 --- */
+/* --- 闁告垼顕цぐ鍌炲矗?--- */
 
 .chain{ display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .chain-i{
@@ -349,7 +363,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   padding: 5px 0 4px;
   background: linear-gradient(180deg, #252b21, #181e16);
   border: 1px solid #0e130c; border-radius: 2px;
-  font: 500 8.5px/1 var(--sans); color: var(--ink-4);
+  font: 500 calc(8.5px * var(--fs))/1 var(--sans); color: var(--ink-4);
   transition: color .15s;
 }
 .chain-i b{
@@ -393,18 +407,12 @@ body:not(.has-gun) .wing-fire{ display: none; }
   0%, 100%{ box-shadow: 0 6px 0 #4a0d09, 0 10px 16px rgba(0,0,0,.55), inset 0 2px 7px rgba(255,255,255,.32), 0 0 0 rgba(255,90,60,0); }
   50%{ box-shadow: 0 6px 0 #4a0d09, 0 10px 16px rgba(0,0,0,.55), inset 0 2px 7px rgba(255,255,255,.32), 0 0 16px rgba(255,90,60,.55); }
 }
-.mush-t{ font: 700 10.5px/1 var(--sans); letter-spacing: .26em; color: var(--ink-2); }
+.mush-t{ font: 700 calc(10.5px * var(--fs))/1 var(--sans); letter-spacing: .26em; color: var(--ink-2); }
 .mush-hint{
   margin: 0; min-height: 22px; text-align: center;
-  font: 500 8px/1.4 var(--sans); color: var(--ink-4);
+  font: 500 calc(8px * var(--fs))/1.4 var(--sans); color: var(--ink-4);
 }
 
-.feed{
-  display: grid; grid-template-columns: 52px 58px; gap: 8px;
-  justify-content: center; align-items: center; padding: 4px 0 2px;
-}
-
-/* 余弹窗：米格式机械计数器，数字像转筒一样往下滚 */
 .cnt{ display: grid; gap: 5px; justify-items: center; }
 .cnt-body{
   position: relative; display: block; width: 46px; height: 30px;
@@ -413,7 +421,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   border: 1px solid #0c1009;
   box-shadow: inset 0 3px 8px rgba(0,0,0,.95), 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(0,0,0,.6);
 }
-.cnt-body::before, .cnt-body::after{     /* 窗上下沿的暗影：假装看到转筒的弧面 */
+.cnt-body::before, .cnt-body::after{     /* 缂佹劖銇炵粭鍌涚▔鐎ｎ偊鍎撮柣銊ュ濞堫偉銇愰幉瀣獥闁稿娲╅ˉ濠囨儑鐎ｎ亜鐓傞弶鐑嗗墰閻℃盯鎯冮崟顐⑿氶梻?*/
   content:""; position: absolute; left: 0; right: 0; height: 4px; z-index: 2; pointer-events: none;
 }
 .cnt-body::before{ top: 0; background: linear-gradient(180deg, rgba(0,0,0,.92), rgba(0,0,0,0)); }
@@ -426,79 +434,20 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 .cnt-strip b{
   display: block; height: 30px;
-  font: 700 21px/30px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font: 700 calc(21px * var(--fs))/calc(30px * var(--fs)) ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-variant-numeric: tabular-nums; text-align: center;
   color: #f0fadf; text-shadow: 0 0 9px rgba(190,240,150,.45);
 }
 .cnt.is-empty .cnt-strip b:last-child{ color: var(--amber); text-shadow: 0 0 9px rgba(232,150,80,.6); }
-.cnt-k{ font: 600 7.5px/1 var(--sans); letter-spacing: .2em; color: var(--ink-4); }
+.cnt-k{ font: 600 calc(7.5px * var(--fs))/1 var(--sans); letter-spacing: .2em; color: var(--ink-4); }
 
-/* 转轮弹鼓：四室，打一发整轮转 90° */
-.drum{
-  position: relative; width: 58px; height: 58px; border-radius: 50%;
-  border: 1px solid #0b0f08;
-  background:
-    repeating-conic-gradient(from 2deg, rgba(255,255,255,.055) 0 1.5deg, transparent 1.5deg 30deg),
-    radial-gradient(circle at 50% 50%, #3a4230 0 58%, #2a3122 76%, #171c12 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.16),
-    inset 0 -6px 12px rgba(0,0,0,.72),
-    inset 0 0 0 3px rgba(0,0,0,.28),
-    0 3px 8px rgba(0,0,0,.6);
-}
-.drum::after{    /* 固定的定位刻：打完一轮能看出来回到原位 */
-  content:""; position: absolute; left: 50%; top: -1px; width: 0; height: 0; margin-left: -3px;
-  border: 3px solid transparent; border-top-color: rgba(232,150,80,.75);
-  filter: drop-shadow(0 0 3px rgba(232,150,80,.4));
-}
-.dr-ring{
-  position: absolute; inset: 0; display: block; border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.05), inset 0 0 14px rgba(0,0,0,.35);
-  transition: transform .32s cubic-bezier(.34,1.22,.5,1);
-  will-change: transform;
-}
-.dr-ch{
-  position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 30%, #fff0c0, #ddb25a 46%, #8a6320 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(0,0,0,.45),
-    inset 0 -2px 3px rgba(0,0,0,.35),
-    0 0 5px rgba(0,0,0,.5);
-  transition: background .18s, box-shadow .18s;
-}
-.dr-ch::after{   /* 底火：筒屁股上的小凹点 */
-  content:""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
-  border-radius: 50%; background: rgba(60,44,12,.55); box-shadow: inset 0 1px 1px rgba(0,0,0,.6);
-}
-.dr-ch.is-spent{
-  background: radial-gradient(circle at 50% 42%, #0b0d08 0 58%, #262c1c 82%, #3b4330 100%);
-  box-shadow:
-    inset 0 3px 5px rgba(0,0,0,.98),
-    0 0 0 1px rgba(150,160,130,.16),
-    0 1px 0 rgba(255,255,255,.06);
-}
-.dr-ch.is-spent::after{ content: none; }
-.dr-ch:nth-child(1){ transform: rotate(35deg) translateY(-18px); }
-.dr-ch:nth-child(2){ transform: rotate(125deg) translateY(-18px); }
-.dr-ch:nth-child(3){ transform: rotate(215deg) translateY(-18px); }
-.dr-ch:nth-child(4){ transform: rotate(305deg) translateY(-18px); }
-.dr-hub{
-  position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 28%, #93a07f, #4a5340 58%, #1e2417 100%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.8);
-}
-.dr-hub::after{  /* 中轴的横槽 */
-  content:""; position: absolute; left: 50%; top: 50%; width: 8px; height: 2px; margin: -1px 0 0 -4px;
-  background: rgba(12,16,9,.65); border-radius: 1px;
-}
-
+/* 閺夌儐鍓濋悿鍡楊嚕瑜版帞澶勯柨娑欒壘濞叉挾鈧箍鍊х槐婵嬪箥閹捐尙顏遍柛娆愬灦閺嗭絾娼鎸庣ギ 90閹?*/
 .reload{
-  display: block; height: 4px; border-radius: 2px; overflow: hidden;
+  display: block; height: 4px; opacity: 0; transform: scaleY(.6); transition: opacity .2s, transform .2s; border-radius: 2px; overflow: hidden;
   background: #0f130c;
   box-shadow: inset 0 1px 2px rgba(0,0,0,.8);
 }
+.reload.is-loading{ opacity: 1; transform: none; }
 .reload > i{
   display: block; height: 100%; width: 0;
   background: linear-gradient(90deg, var(--amber), #f2d7ab);
@@ -507,14 +456,59 @@ body:not(.has-gun) .wing-fire{ display: none; }
 
 .gun-state{
   margin: 0; padding: 3px 0 0;
-  font: 600 9.5px/1.3 var(--sans); letter-spacing: .02em;
+  font: 600 calc(9.5px * var(--fs))/1.3 var(--sans); letter-spacing: .02em;
   color: var(--ink-4);
 }
 .gun-state.is-hot{ color: var(--amber); }
 
-/* --- 侧翼底部：波段刻度 + 铭牌 / 射表（把侧翼下半截填满） --- */
+/* 射效灯板：弹丸不上屏，打没打中看这两盏灯 + 一行字 */
+.guns{
+  display: grid; gap: 5px;
+  padding: 6px 8px 7px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #171b12, #10130c);
+  border: 1px solid #090b07;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.06);
+}
+.guns-l{ display: flex; align-items: center; gap: calc(16px * var(--fs)); }
+.gun-lamp{
+  display: flex; align-items: center; gap: 5px;
+  font: 500 calc(8.5px * var(--fs))/1 var(--sans); font-style: normal;
+  letter-spacing: .1em; color: var(--ink-3);
+}
+.gun-lamp b{
+  width: calc(9px * var(--fs)); height: calc(9px * var(--fs)); border-radius: 50%;
+  background: #1e2318;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.95), 0 0 0 1px #090b07;
+}
+.gun-lamp.on b{
+  background: radial-gradient(circle at 36% 30%, #e2ffd0, #5bd884 55%, #1d6b38);
+  box-shadow: 0 0 0 1px #090b07, 0 0 9px rgba(110,240,150,.8);
+}
+.gun-lamp.on span{ color: #d9f0c2; }
+.gun-lamp.bad b{
+  background: radial-gradient(circle at 36% 30%, #ffd6c8, #e0573c 55%, #6b1d12);
+  box-shadow: 0 0 0 1px #090b07, 0 0 9px rgba(255,120,90,.75);
+}
+.gun-lamp.bad span{ color: #ffcfc2; }
+.gun-lamp.wait b{
+  background: radial-gradient(circle at 36% 30%, #ffe9b8, #e8b562 55%, #6b4a12);
+  box-shadow: 0 0 0 1px #090b07, 0 0 10px rgba(232,180,98,.75);
+  animation: blink 1.05s steps(2, jump-none) infinite;
+}
+.gun-lamp.wait span{ color: #e8d3a6; }
+.guns-t{
+  margin: 0; min-height: calc(14px * var(--fs));
+  font: 500 calc(10px * var(--fs))/1.3 var(--sans);
+  letter-spacing: .03em; color: var(--ink-4);
+}
+.guns-t.hit{ color: #b9e6a0; }
+.guns-t.bad{ color: #ffc2b0; }
+.guns-t.wait{ color: #e8c98a; }
 
-.fill-i{ margin-top: auto; display: grid; gap: 6px; min-width: 0; flex: 1 1 auto; grid-auto-rows: min-content; }
+/* --- 濞撴皜鍛扳偓鍐╂償閺囥垹鍔ラ柨娑欑鐏忔繂鈻撻棃娑樼厺閹?+ 闂佺虎鍘炬晶?/ 閻忓繐瀚妴鍐晬閸喎惟濞撴皜鍛扳偓鍐╃▔鐎ｎ亜纾归柟鎼簻閿濈偛顭ㄩ埥鍛 --- */
+
+.fill-i{ margin-top: auto; display: grid; gap: 6px; min-width: 0; grid-auto-rows: min-content; }
 
 .band{ position: relative; height: 20px; border-top: 1px solid rgba(0,0,0,.34); }
 .band::before{
@@ -530,24 +524,25 @@ body:not(.has-gun) .wing-fire{ display: none; }
   width: 5px; height: 5px; background: var(--amber); transform: rotate(45deg);
 }
 .band-k{ display: flex; justify-content: space-between; margin: 10px 0 0; padding: 0; list-style: none; }
-.band-k li{ font: 600 6.5px/1 var(--mono); color: var(--ink-4); letter-spacing: .06em; }
+.band-k li{ font: 600 calc(6.5px * var(--fs))/1 var(--mono); color: var(--ink-4); letter-spacing: .06em; }
 
 .plate-mini{
-  display: flex; justify-content: space-between; gap: 4px; margin: 0;
+  display: grid; gap: 1px; margin: 0;
   padding-top: 5px; border-top: 1px solid rgba(0,0,0,.26);
-  font: 500 6.5px/1.2 var(--mono); color: var(--ink-4); letter-spacing: .02em;
+  font: 500 calc(7px * var(--fs))/1.25 var(--mono); color: var(--ink-4); letter-spacing: .02em;
 }
+.plate-mini span{ display: block; white-space: nowrap; }
 
 .shtab{
   margin: 0; display: grid; gap: 3px;
   padding-top: 6px; border-top: 1px solid rgba(0,0,0,.26);
 }
 .shtab > div{ display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 4px; align-items: baseline; }
-.shtab dt{ font: 500 7px/1.3 var(--sans); color: var(--ink-4); letter-spacing: .04em; }
-.shtab dd{ margin: 0; font: 600 7px/1.3 var(--mono); color: var(--ink-3); }
+.shtab dt{ font: 500 calc(7px * var(--fs))/1.3 var(--sans); color: var(--ink-4); letter-spacing: .04em; }
+.shtab dd{ margin: 0; font: 600 calc(7px * var(--fs))/1.3 var(--mono); color: var(--ink-3); }
 
-/* 左翼那把刻度尺竖起来，把下半截撑满 */
-.wing .fill-i:not(.shtab){ grid-template-rows: minmax(0,1fr) auto; }
+/* 鐎归潻濡囬懓鍐焽閿濆棗惟闁告帟顕х€瑰磭浜搁搹鍦建閻犙囨敱濞肩敻鏁嶇仦鎯╁☉鎾愁儏瀹曟劙骞嬮鍛婵?*/
+.wing .fill-i:not(.shtab){ grid-template-rows: auto; justify-content: end; }
 .band.is-v{
   height: auto; min-height: 54px; display: flex; flex-direction: column;
   padding-left: 7px; border-top: 0; border-left: 1px solid rgba(0,0,0,.34);
@@ -562,19 +557,19 @@ body:not(.has-gun) .wing-fire{ display: none; }
   flex-direction: column; justify-content: space-between; height: 100%;
   margin: 0; padding-left: 11px;
 }
-/* 右翼射表：六行撑开排到底 */
+/* 闁告瑥纾懓鍐焊閸曨喓鈧啴鏁嶅顒€褰嬮悶娑樻湰閹峰搫顕ｉ埀顒勫箳閹烘垵鐓傞幖?*/
 .shtab.fill-i{
   margin-top: auto; flex: 1 1 auto;
   grid-template-rows: repeat(6, auto); align-content: space-between;
 }
 
-/* ---------------------------------------------------------------- 示波管区 */
+/* ---------------------------------------------------------------- 缂佲偓閻戞ê鐨剧紒鐘偓鍐查殬 */
 
 .crt{
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 122px;
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) calc(122px + 36px * (var(--fs) - 1));
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 8px;
   min-width: 0; min-height: 0;
   padding: 10px 12px 8px;
@@ -590,9 +585,9 @@ body:not(.has-gun) .wing-fire{ display: none; }
   border: 1px solid #23281f;
 }
 
-/* ---------------------------------------------------------------- 机箱左沿刻字 */
+/* ---------------------------------------------------------------- 闁哄牐娅ｉ鍫濐啅閿斾粙鍎撮柛鎺曨嚙閻?*/
 
-/* 示波管左边那条窄档边：竖排的"雷达速记"，像压进机箱的铭牌 */
+/* 缂佲偓閻戞ê鐨剧紒鐘偓鍏呯閺夊牆缍婇崑鍛村级閿涘嫮宕曟俊妤嬬秬缁旂喖鏁嶅杈╁建闁圭儤甯炲▓?闂傚棛鏌夐幓顏堟焻閻旀椿鍞?闁挎稑鑻崕姘跺储鐎ｎ厾绠婚柡鍫ｆ椤斿牓鎯冮崟顖涙噧闁?*/
 .notes{
   position: absolute; left: 6px; top: 50px; bottom: 44px; width: 36px;
   pointer-events: none;
@@ -618,7 +613,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .notes-strip{
   writing-mode: vertical-rl;
   text-orientation: upright;
-  font: 500 11px/1.5 var(--sans);
+  font: 500 calc(11px * var(--fs))/1.5 var(--sans);
   letter-spacing: .16em;
   color: #a9b492;
   white-space: normal;
@@ -627,7 +622,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 .notes-h{
   font-weight: 600;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--fs));
   letter-spacing: .34em;
   color: #c9b98f;
   text-shadow: 0 1px 0 rgba(0,0,0,.9), 0 0 8px rgba(208,180,120,.14);
@@ -635,7 +630,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .nseg{ letter-spacing: .2em; }
 .nsep{ font-style: normal; letter-spacing: 0; color: #7a856d; opacity: .8; }
 
-/* 遮光帽：压住屏顶的一道光 */
+/* 闂侇剦鍠栭崢婊呮暜閺傘倗绐楅柛妯侯儎缂嶅洨浠﹁箛娑栤偓濠囨儍閸曨亞顏遍梺顒佹尭閸?*/
 .hood{
   position: absolute; left: 50%; top: -1px; transform: translateX(-50%);
   width: 74%; height: 46px; z-index: 4; pointer-events: none;
@@ -659,7 +654,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   grid-column: 1; grid-row: 1;
 }
 
-/* 机械方位刻度环 */
+/* 闁哄牏鍎ら～顐﹀棘闁稓绉撮柛鎺曨嚙鐎规娊鎮?*/
 .dial{
   position: absolute; inset: -14px;
   border-radius: 50%;
@@ -690,7 +685,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   filter: drop-shadow(0 0 5px rgba(232,180,120,.7));
 }
 
-/* 圆管遮罩 + 玻璃 */
+/* 闁革箑妫涢鎼佹焼椤旀儳鍏?+ 闁绘粏宕甸幏?*/
 .mask{
   position: relative;
   width: 100%; height: 100%;
@@ -718,7 +713,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   transition: filter .18s linear;
 }
 
-/* 扫描线 / 玻璃凸面 / 荧光噪点 */
+/* 闁规鍋呭璺ㄧ棯?/ 闁绘粏宕甸幏鎴﹀礄閹间焦妗?/ 闁肩獤鍐ㄥ辅闁革綆浜為崑?*/
 .raster{
   position: absolute; inset: -2%;
   background: repeating-linear-gradient(0deg,
@@ -753,10 +748,10 @@ body:not(.has-gun) .wing-fire{ display: none; }
   100%{ background-position: 0 0, 2px 3px; }
 }
 
-/* 遮罩上的刻字 */
+/* 闂侇剦鍠氶崓鍨▔婵犲嫭鐣遍柛鎺曨嚙閻?*/
 .mask-tag{
   position: absolute;
-  font: 500 9px/1 var(--sans);
+  font: 500 calc(9px * var(--fs))/1 var(--sans);
   letter-spacing: .05em;
   color: var(--ink-4);
   text-shadow: 0 1px 0 rgba(0,0,0,.6);
@@ -767,7 +762,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .mask-tag.bl{ left: 2%; bottom: 4%; }
 .mask-tag.br{ right: 2%; bottom: 4%; }
 
-/* ---------------------------------------------------------------- 机械计数器 */
+/* ---------------------------------------------------------------- 闁哄牏鍎ら～顐ゆ媼閳╁啯娈堕柛?*/
 
 .counter-row{
   display: flex; flex-direction: column;
@@ -789,20 +784,20 @@ body:not(.has-gun) .wing-fire{ display: none; }
     0 1px 0 rgba(255,255,255,.08);
 }
 .odo span{
-  font: 500 8.5px/1 var(--sans);
+  font: 500 calc(8.5px * var(--fs))/1 var(--sans);
   letter-spacing: .06em;
   color: var(--ink-3);
   white-space: nowrap;
 }
 .odo b{
-  font: 500 16px/1 var(--mono);
+  font: 500 calc(16px * var(--fs))/1 var(--mono);
   letter-spacing: .10em;
   color: #cfe6ad;
   text-shadow: 0 0 10px rgba(170,230,120,.45), 0 0 2px rgba(230,255,200,.6);
   font-variant-numeric: tabular-nums;
 }
 
-/* 小旋钮（亮度） */
+/* 閻忓繐绻戝Λ鍡涙煢椤曞棛绀勫ù婊庡枛鐎规娊鏁?*/
 .knob-sm{
   position: relative;
   margin: 4px auto 0;
@@ -837,19 +832,101 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 .knob-sm em{
   position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%);
-  font: 500 9px/1 var(--sans); font-style: normal;
+  font: 500 calc(9px * var(--fs))/1 var(--sans); font-style: normal;
   letter-spacing: .08em; color: var(--ink-4); white-space: nowrap;
 }
 .knob-sm:focus-visible{ box-shadow: 0 0 0 2px var(--amber), 0 2px 4px rgba(0,0,0,.75); }
 
-/* ---------------------------------------------------------------- 右栏面板 */
+/* ---------------------------------------------------------------- 回波指示器（A 型显示器） */
+
+.ascope{
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 9px;
+  margin-top: 2px;
+  min-width: 0;
+}
+.ascope-h{
+  display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  padding: 5px 9px 6px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #3b3f31, #2a2e23 62%, #23271d);
+  border: 1px solid #1b1f16;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.10),
+    inset 0 -1px 0 rgba(0,0,0,.5),
+    0 1px 0 rgba(0,0,0,.45);
+}
+.ascope-h i{
+  font: italic 700 calc(10px * var(--fs))/1 var(--serif);
+  letter-spacing: .16em; color: #c9b98f;
+  text-shadow: 0 1px 0 rgba(0,0,0,.85);
+}
+.ascope-h span{
+  font: 500 calc(9px * var(--fs))/1 var(--sans);
+  letter-spacing: .16em; color: #9fa98a; white-space: nowrap;
+}
+.ascope-box{
+  position: relative;
+  min-width: 0;
+  height: calc(54px * var(--fs));
+  border-radius: 3px;
+  background: radial-gradient(120% 140% at 50% 22%, #0e150d, #070a06 74%);
+  box-shadow:
+    inset 0 0 0 1px #0a0c08,
+    inset 0 2px 8px rgba(0,0,0,.95),
+    0 1px 0 rgba(255,255,255,.06);
+  overflow: hidden;
+}
+.ascope-box canvas{
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+}
+.ascope-rast{
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg, rgba(0,0,0,.34) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 120% at 50% 50%, transparent 58%, rgba(0,0,0,.55) 100%);
+  mix-blend-mode: multiply;
+  opacity: .8;
+}
+.ascope-read{
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 9px; align-content: center;
+  width: calc(114px * var(--fs)); flex: 0 0 auto;   /* 定宽：数值长短不再带着示波管一起变宽变窄 */
+  margin: 0; padding: 5px 10px 6px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #191d15, #12150f);
+  border: 1px solid #0a0c08;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.07);
+}
+.ascope-read div{ display: contents; }
+.ascope-read dt{
+  font: 500 calc(8.5px * var(--fs))/1 var(--sans);
+  letter-spacing: .08em; color: var(--ink-3); align-self: center; white-space: nowrap;
+}
+.ascope-read dd{
+  margin: 0;
+  font: 500 calc(12px * var(--fs))/1 var(--mono);
+  color: #cfe6ad; letter-spacing: .06em;
+  text-shadow: 0 0 8px rgba(170,230,120,.4);
+  font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- 操作台 */
 
 .rack{
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(132px, 1fr) auto auto;
   gap: 10px;
   min-height: 0;
 }
+body.is-sam .mod-gun{ gap: 5px; }
+body.is-sam .mod-gun .st-line{ min-height: 0; }
 
 .mod{
   position: relative;
@@ -876,7 +953,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .mod h2{
   display: flex; align-items: center; gap: 7px;
   margin: 0 0 1px;
-  font: 600 12.5px/1.1 var(--sans);
+  font: 600 calc(12.5px * var(--fs))/1.1 var(--sans);
   letter-spacing: .05em;
   color: var(--ink);
   text-shadow: 0 1px 0 rgba(0,0,0,.65);
@@ -884,7 +961,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .mod h2 .tag{
   display: grid; place-items: center;
   width: 18px; height: 15px;
-  font: 700 8.5px/1 var(--mono);
+  font: 700 calc(8.5px * var(--fs))/1 var(--mono);
   font-style: normal;
   color: #20241b;
   background: var(--ink-3);
@@ -893,13 +970,13 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 .mod h2 em{
   margin-left: auto;
-  font: 400 10px/1 var(--sans);
+  font: 400 calc(10px * var(--fs))/1 var(--sans);
   font-style: normal;
   letter-spacing: .04em;
   color: var(--ink-3);
 }
 
-/* --- 门限 --- */
+/* --- 闂傚倶鍔戝?--- */
 
 .thr-body{ display: grid; grid-template-columns: 146px minmax(0, 1fr); gap: 16px; align-items: center; }
 
@@ -963,20 +1040,20 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .thr-read{ display: grid; gap: 6px; min-width: 0; }
 .thr-num{ display: flex; align-items: baseline; gap: 4px; }
 .thr-num b{
-  font: 500 26px/1 var(--mono);
+  font: 500 calc(26px * var(--fs))/1 var(--mono);
   letter-spacing: .02em;
   color: var(--phos-hot);
   text-shadow: 0 0 14px rgba(170,240,130,.45), 0 1px 0 rgba(0,0,0,.7);
   font-variant-numeric: tabular-nums;
 }
-.thr-num span{ font: 500 9px/1 var(--mono); color: var(--ink-3); letter-spacing: .16em; }
+.thr-num span{ font: 500 calc(9px * var(--fs))/1 var(--mono); color: var(--ink-3); letter-spacing: .16em; }
 
 .thr-scale{
   position: relative;
   display: flex; justify-content: space-between;
   margin-top: 2px;
   padding-top: 7px;
-  font: 500 8px/1 var(--mono);
+  font: 500 calc(8px * var(--fs))/1 var(--mono);
   color: var(--ink-4);
   letter-spacing: .1em;
   background:
@@ -996,7 +1073,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 
 .thr-line{
   display: flex; justify-content: space-between; gap: 8px;
-  font: 400 9px/1.35 var(--sans);
+  font: 400 calc(9px * var(--fs))/1.35 var(--sans);
   color: var(--ink-3);
 }
 .thr-line b{ color: var(--amber); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -1016,10 +1093,10 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 .thr-bar{ margin-top: 1px; }
 
-/* 门限余量为负（目标已沉到屏下）：读数转告警色 */
+/* 闂傚倶鍔戝鐑樻媴濞嗘挸娅ゅ☉鎾荤細缁€瀣晬閸垺绐楅柡宥呮搐閸戔€斥柦婢跺﹤鐓傞悘鐐茬箣缁楀懘鏁嶆径娑氱獥閻犲洨绮弳鐔告姜椤掆偓閹诧紕鎷冮敃浣割棌 */
 .thr-line b.neg{ color: #ff8a6e; text-shadow: 0 0 10px rgba(255,120,90,.35); }
 
-/* --- 航迹表 --- */
+/* --- 闁煎壊浜ｉ幎妤冩偘?--- */
 
 .mod-trk{ display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; }
 .mod-trk .trk-list{ flex: 1 1 auto; }
@@ -1032,7 +1109,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   gap: 8px;
 }
 .trk-head{
-  font: 500 8.5px/1 var(--sans);
+  font: 500 calc(8.5px * var(--fs))/1 var(--sans);
   letter-spacing: .02em;
   color: var(--ink-4);
   padding-bottom: 4px;
@@ -1047,9 +1124,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   padding-right: 2px;
 }
 
-/* 四块面板同屏时，航迹表是唯一能伸缩的一块：
-   表头/图例钉死，行区吃剩余高度并在内部滚动 —— 否则图例会被裁掉半行 */
-.trk-legend{ grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+/* 闁搞儲绋戝锟犳閵忊剝绶查柛姘嫰閻棝寮拋鍦闁煎壊浜ｉ幎妤冩偘閵婏附笑闁哥儐鍨粩鎾嚄閹存帒鍤戠紓鍌楁櫇濞堟垶绋夐埀顒勫锤濡ゅ绐?   閻炴稏鍔岄妵?闁搞儱褰炵欢銉╂煢婢跺鍔ラ柨娑樼焷椤㈡垿宕犻崫鍕€栭柛鎾櫃缂嶆垶顨囧Ο鍝勵唺妤犵偠娉涘﹢顏堝礃閸涙潙鍔ユ繝濠冭壘婵?闁炽儲鏌￠埀?闁告熬绠戦崹顖炲炊閸欍儳浼愬ù鍏间亢椤妇鎲楁担鐟扮闁告锕ㄩ、?*/
 .trk-row{
   padding: 5px 6px;
   border-radius: 2px;
@@ -1060,7 +1135,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 @keyframes rowIn{ from{ opacity: 0; transform: translateY(-2px); } to{ opacity: 1; transform: none; } }
 
-.trk-id{ font: 500 10px/1 var(--mono); color: var(--ink-2); letter-spacing: .06em; }
+.trk-id{ font: 500 calc(10px * var(--fs))/1 var(--mono); color: var(--ink-2); letter-spacing: .06em; }
 .trk-sym{
   position: relative;
   width: 18px; height: 18px;
@@ -1088,16 +1163,37 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 
 .trk-data{
-  font: 400 9.5px/1.35 var(--sans);
+  font: 400 calc(9.5px * var(--fs))/1.35 var(--sans);
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   display: flex; align-items: center; gap: 7px;
 }
 .trk-data .trk-name{ color: var(--ink); font-family: var(--mono); letter-spacing: .04em; }
-.trk-data .trk-meta{ color: var(--ink-3); font-family: var(--mono); font-size: 8.5px; }
+.trk-data .trk-meta{ color: var(--ink-3); font-family: var(--mono); font-size: calc(8.5px * var(--fs)); }
 
 .trk-cls{ display: flex; gap: 2px; justify-content: flex-end; }
+
+/* 濠㈠爢鍐憻闁告瑥鍤栫槐浼存嚋椤忓洦濮夐悶娑樿嫰閸樻垹鎷嬮崨濠傚簥閻炴稑鐭夌槐婵嬫焻閻斿嘲顔?/ 闁哄倿鈧稓绉撮柛姘瀹曠増绋夐埀顒傛偘瀹€瀣濞戞挸绉撮崯鈧悶姘煎亞濞撶兘鎮鹃妷銉ュ▏闁告艾鍟敮鈧?*/
+.big-text .trk-data{ flex-wrap: wrap; gap: 1px 7px; white-space: normal; }
+/* 濠㈠爢鍐憻闁告瑨娓圭粭鍛村矗閾忣偆鍩夐柛銉︾☉濞硷繝宕ョ仦鐣屾綄闁哄啳顔愮槐婵嬪礂閸喎惟闁搞儱褰炵欢銉ф媼閳轰礁姣夐柛妯圭串缁辨繄绱掑▎鎺戠劵閺夆晝顢婇、鎴︽偩濞嗗繐姣夐悶娑樼焸閻?*/
+.big-text .trk-legend{ display: none; }
+.big-text .mod-trk{ min-height: 136px; }
+.big-text .mod-out{ min-height: 118px; }
+/* S04 闁告瑨娅曢悥顕€宕跺☉妯诲仴闁告艾鑻惈鍡涙晬濮樻剚鍤㈤柡浣哄閺佸綊骞嬮幇顏嗩伇閻炴稑琚埀顒€鐭侀々顐︽儎閺嶎偄鑺?/ 闁惧繑淇洪?/ 闁煎壊浜ｉ幎妤呭极閼割兘鍋? 闁圭顦甸弫?*/
+.big-text.has-gun .out-grid{ display: flex; gap: 6px; }
+.big-text.has-gun .out-cell{ display: flex; align-items: baseline; gap: 5px; padding: 3px 6px 4px; flex: 0 0 auto; }
+.big-text.has-gun .out-cell.out-wide{ flex: 1 1 auto; }
+.big-text.has-gun .out-k{ display: inline; white-space: nowrap; }
+.big-text.has-gun .out-k em{ display: none; }
+.big-text.has-gun .out-bar{ display: none; }
+.big-text.has-gun .out-k{ font: 500 calc(7.2px * var(--fs))/1 var(--sans); letter-spacing: 0; }
+.big-text.has-gun .out-v{ font-size: calc(13px * var(--fs)); }
+.big-text .trk-row{ align-items: start; }
+/* 1.5 倍字下判性四个键要占更宽，否则最右边的 × 会被裁掉 */
+.big-text .trk-head, .big-text .trk-row{ grid-template-columns: 18px 40px minmax(0, 1fr) 112px; }
+.big-text .cls-btn{ width: calc(19px * var(--fs)); height: calc(17px * var(--fs)); }
+.big-text .trk-sym{ margin-top: 2px; }
 .cls-btn{
   width: 21px; height: 19px;
   display: grid; place-items: center;
@@ -1105,7 +1201,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   border-radius: 1px;
   background: linear-gradient(180deg, #3a4033, #2b3025);
   color: var(--ink-3);
-  font: 600 9px/1 var(--mono);
+  font: 600 calc(9px * var(--fs))/1 var(--mono);
   cursor: pointer;
   box-shadow: 0 1px 0 rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.10);
 }
@@ -1119,7 +1215,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .trk-empty{
   margin: auto 0;
   padding: 6px 2px;
-  font: 400 9.5px/1.6 var(--sans);
+  font: 400 calc(9.5px * var(--fs))/1.6 var(--sans);
   color: var(--ink-4);
   text-align: center;
 }
@@ -1129,28 +1225,24 @@ body:not(.has-gun) .wing-fire{ display: none; }
   margin: auto 0 0;
   padding: 6px 2px 0;
   border-top: 1px dotted rgba(200,255,180,.12);
-  display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px 8px;
 }
 .trk-legend > div{ display: grid; grid-template-columns: 12px minmax(0, 1fr); align-items: center; gap: 5px; }
 .trk-legend dt{ display: grid; place-items: center; height: 10px; }
 .trk-legend dd{
   margin: 0;
   display: flex; align-items: baseline; gap: 4px;
-  font: 400 8.5px/1.25 var(--sans);
+  font: 400 calc(8.5px * var(--fs))/1.25 var(--sans);
   color: var(--ink-3);
 }
-.trk-legend dd em{
-  font: 400 7.5px/1 var(--sans);
-  font-style: normal; color: var(--ink-4); opacity: .8;
-  letter-spacing: .02em;
-}
+.trk-legend dd em{ display: none; }
 .lg{ display: block; width: 7px; height: 7px; }
 .lg-tgt{ background: var(--phos); box-shadow: 0 0 4px rgba(150,255,190,.6); }
 .lg-noise{ width: 4px; height: 4px; background: rgba(190,255,175,.62); }
 .lg-iff{ width: 8px; height: 8px; border: 1px solid rgba(150,255,200,.75); border-radius: 50%; }
 .lg-trk{ width: 9px; height: 9px; border: 1px solid var(--ink-4); transform: rotate(45deg); }
 
-/* --- 读数 / 指示灯 / 按键 --- */
+/* --- 閻犲洨绮弳?/ 闁圭娲ㄩ妵姘舵倶?/ 闁圭顦甸弫?--- */
 
 .mod-out{ align-content: start; }
 
@@ -1164,10 +1256,10 @@ body:not(.has-gun) .wing-fire{ display: none; }
   box-shadow: inset 0 1px 3px rgba(0,0,0,.6);
 }
 .out-cell.out-wide{ grid-column: span 2; }
-.out-k{ display: block; font: 500 9px/1 var(--sans); letter-spacing: .03em; color: var(--ink-3); }
-.out-k em{ display: block; margin-top: 2px; font: 400 7.5px/1.3 var(--sans); font-style: normal; color: var(--ink-4); opacity: .8; }
+.out-k{ display: block; font: 500 calc(9px * var(--fs))/1 var(--sans); letter-spacing: .03em; color: var(--ink-3); }
+.out-k em{ display: block; margin-top: 2px; font: 400 calc(7.5px * var(--fs))/1.3 var(--sans); font-style: normal; color: var(--ink-4); opacity: .8; }
 .out-v{
-  font: 500 15px/1.1 var(--mono);
+  font: 500 calc(15px * var(--fs))/1.1 var(--mono);
   color: var(--phos-hot);
   text-shadow: 0 0 10px rgba(170,240,130,.35);
   font-variant-numeric: tabular-nums;
@@ -1183,14 +1275,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   transition: width .25s ease;
 }
 
-.lamps{
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
-  padding: 7px 6px 6px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #12150f, #191d15);
-  border: 1px solid #0a0c08;
-  box-shadow: inset 0 1px 4px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.07);
-}
+.lamps{ display: none; }
 .lamp{
   display: grid; justify-items: center; gap: 4px;
   font-style: normal;
@@ -1203,12 +1288,12 @@ body:not(.has-gun) .wing-fire{ display: none; }
   transition: background .12s linear, box-shadow .12s linear;
 }
 .lamp span{
-  font: 500 8px/1.3 var(--sans);
+  font: 500 calc(8px * var(--fs))/1.3 var(--sans);
   letter-spacing: .02em;
   color: var(--ink-3);
   display: grid; gap: 1px;
 }
-.lamp em{ font: 400 7.5px/1 var(--sans); font-style: normal; color: var(--ink-4); opacity: .92; }
+.lamp em{ font: 400 calc(7.5px * var(--fs))/1 var(--sans); font-style: normal; color: var(--ink-4); opacity: .92; }
 
 .lamp.is-on b{
   background: radial-gradient(circle at 38% 32%, #eaffcf, var(--phos) 45%, #4d7a34 100%);
@@ -1237,9 +1322,9 @@ body:not(.has-gun) .wing-fire{ display: none; }
   transition: transform .06s linear, box-shadow .06s linear;
   min-width: 0;
 }
-.key b{ font: 600 12px/1 var(--sans); letter-spacing: .06em; }
-.key em{ font: 400 8.5px/1.2 var(--sans); font-style: normal; color: var(--ink-3); }
-/* hidden 属性要真能藏住：.key 的 display:grid 会盖掉 UA 的 [hidden] */
+.key b{ font: 600 calc(12px * var(--fs))/1 var(--sans); letter-spacing: .06em; }
+.key em{ font: 400 calc(8.5px * var(--fs))/1.2 var(--sans); font-style: normal; color: var(--ink-3); }
+/* hidden 閻忕偟鍋為埀顑棭娲ｉ柣顏嗗枙閸忔﹢鎸婅箛搴ｇФ闁?key 闁?display:grid 濞村吋姘ㄥú濠囧箳?UA 闁?[hidden] */
 .key[hidden]{ display: none; }
 .key:hover{ background: linear-gradient(180deg, #58604d, #434a3a 55%, #373d2c); }
 .key:active{ transform: translateY(2px); box-shadow: 0 0 0 #1c2017, inset 0 1px 3px rgba(0,0,0,.6); }
@@ -1254,8 +1339,8 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .key-live.is-off{ opacity: .55; }
 
 .key-icon{ width: 100%; padding-left: 4px; padding-right: 4px; }
-.key-icon em{ white-space: nowrap; font-size: 8px; letter-spacing: 0; }
-.key-icon b{ color: var(--amber); font-size: 12px; }
+.key-icon em{ white-space: nowrap; font-size: calc(8px * var(--fs)); letter-spacing: 0; }
+.key-icon b{ color: var(--amber); font-size: calc(12px * var(--fs)); }
 
 .key-hot{
   background: linear-gradient(180deg, #6d5a2c, #4d3f1e 60%, #3c3117);
@@ -1276,7 +1361,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   border-radius: 1px;
   background: linear-gradient(180deg, #2a3025, #1d221a);
   color: var(--ink-4);
-  font: 600 8.5px/1 var(--mono);
+  font: 600 calc(8.5px * var(--fs))/1 var(--mono);
   letter-spacing: .1em;
   cursor: pointer;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 -1px 0 rgba(0,0,0,.6), 0 1px 0 rgba(0,0,0,.45);
@@ -1293,7 +1378,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 .lv-key:focus-visible{ outline: 2px solid var(--amber); outline-offset: 1px; }
 
-/* ---------------------------------------------------------------- 底部记录器 */
+/* ---------------------------------------------------------------- 閹煎瓨娲熼崕瀵告媼閺夎法绉块柛?*/
 
 .foot{
   display: grid;
@@ -1315,32 +1400,32 @@ body:not(.has-gun) .wing-fire{ display: none; }
   border-radius: 1px;
   background: rgba(0,0,0,.42);
   border: 1px solid #1b1f17;
-  font: 600 8px/1 var(--sans);
+  font: 600 calc(8px * var(--fs))/1 var(--sans);
   letter-spacing: .08em;
   color: var(--ink-3);
   box-shadow: inset 0 1px 2px rgba(0,0,0,.7);
 }
 .tk-text{
-  font: 400 11px/1.5 var(--sans);
+  font: 400 calc(11px * var(--fs))/1.5 var(--sans);
   letter-spacing: .01em;
   color: var(--ink-2);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* 纸带：卷在暗槽里的一截记录纸 */
+/* 缂佸墽顭堥悽顐︽晬濮橆剙绁归柛锔哄妽濞堫偄危娴犲娅￠柣銊ュ缁旀挳骞嬮鍥跺敹鐟滅増娲滈悞?*/
 .film{
   display: flex; align-items: center; gap: 9px;
   min-width: 0;
 }
 .film-k{
   display: grid; gap: 2px;
-  font: 600 8.5px/1.3 var(--sans);
+  font: 600 calc(8.5px * var(--fs))/1.3 var(--sans);
   letter-spacing: .06em;
   color: var(--ink-3);
   flex: 0 0 auto;
 }
 .film-k em{
-  font: 400 9px/1 var(--sans);
+  font: 400 calc(9px * var(--fs))/1 var(--sans);
   letter-spacing: .04em;
   font-style: normal;
   letter-spacing: .04em;
@@ -1368,8 +1453,8 @@ body:not(.has-gun) .wing-fire{ display: none; }
 
 .film-track:empty{ display: grid; place-items: center; }
 .film-track:empty::before{
-  content: "起扫后每圈落一帧 · 点帧回放";
-  font: 400 9px/1 var(--sans);
+  content: "閻犙囨敱婢瑰倿宕ユ惔銏㈡Ж闁革箑鐗愰幆銈嗙▔閳ь剛鏁?鐠?闁绘劗鎳撻幎姘跺炊閻愬瓨鏉?;
+  font: 400 calc(9px * var(--fs))/1 var(--sans);
   letter-spacing: .04em;
   color: rgba(150,190,140,.35);
   white-space: nowrap;
@@ -1408,7 +1493,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   box-shadow: inset 0 0 0 1px rgba(190,245,150,.55);
 }
 
-/* ---------------------------------------------------------------- 浮层（纸质技术卡） */
+/* ---------------------------------------------------------------- 婵炴惌鍠栭惇浼存晬閸垻鍓ㄩ悹鎰╁妽婵⊙囧嫉椤栨艾骞㈤柨?*/
 
 .layer{
   position: fixed; inset: 0; z-index: 40;
@@ -1440,7 +1525,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 @keyframes sheetIn{ from{ opacity: 0; transform: translateY(8px) scale(.995); } to{ opacity: 1; transform: none; } }
 
-/* 打孔边 + 胶带 */
+/* 闁瑰灚鎸搁悺鐔告綇?+ 闁煎疇娉涢悽?*/
 .sheet::before{
   content:""; position: absolute; left: 0; top: 0; bottom: 0; width: 22px;
   background:
@@ -1452,7 +1537,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .sheet h3{
   position: relative;
   margin: 0 0 12px 26px;
-  font: 600 17px/1.4 var(--sans);
+  font: 600 calc(17px * var(--fs))/1.4 var(--sans);
   letter-spacing: .06em;
   color: #26281f;
 }
@@ -1467,7 +1552,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 .sheet p{
   margin: 0 0 9px;
-  font: 400 12px/1.75 var(--sans);
+  font: 400 calc(12px * var(--fs))/1.75 var(--sans);
   color: #33362a;
 }
 .sheet p b{ color: #1d2018; }
@@ -1476,12 +1561,12 @@ body:not(.has-gun) .wing-fire{ display: none; }
   padding: 9px 11px;
   border-left: 3px solid var(--red);
   background: rgba(180,60,40,.07);
-  font-size: 11.5px !important;
+  font-size: calc(11.5px * var(--fs)) !important;
   color: #3a3226 !important;
 }
 .sheet-btns{ display: flex; justify-content: flex-end; gap: 8px; margin: 14px 0 0 26px; }
 
-/* 纸卡上的按键：改成印刷式黑框按钮 */
+/* 缂佸墽顭堝畷杈ㄧ▔婵犲嫭鐣遍柟绋款樀閺侇參鏁嶅顓熸毉闁瑰瓨鍔曞畵鍐礆瀹勬壆纭€濮掓稒鍨堕、瀣箰婢舵劖灏?*/
 .sheet .key{
   background: transparent;
   border: 1px solid #3a3d30;
@@ -1502,7 +1587,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   transform: rotate(-7deg);
   border: 2px solid #a8342a;
   color: #a8342a;
-  font: 700 11px/1 var(--sans);
+  font: 700 calc(11px * var(--fs))/1 var(--sans);
   letter-spacing: .18em;
   opacity: .82;
   border-radius: 2px;
@@ -1512,17 +1597,17 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .end-goals{ list-style: none; margin: 0 0 12px 26px; padding: 0; display: grid; gap: 6px; }
 .end-goals li{
   display: flex; align-items: baseline; gap: 8px;
-  font: 400 12px/1.5 var(--sans);
+  font: 400 calc(12px * var(--fs))/1.5 var(--sans);
   color: #33362a;
   padding-bottom: 5px;
   border-bottom: 1px dotted rgba(0,0,0,.22);
 }
-.end-goals li b{ font: 600 10px/1 var(--mono); letter-spacing: .1em; }
+.end-goals li b{ font: 600 calc(10px * var(--fs))/1 var(--mono); letter-spacing: .1em; }
 .end-goals li.ok b{ color: #2f6a2a; }
 .end-goals li.no b{ color: #a8342a; }
 .end-goals li em{
   margin-left: auto;
-  font: 500 10px/1.4 var(--mono);
+  font: 500 calc(10px * var(--fs))/1.4 var(--mono);
   font-style: normal;
   color: #26281f;
   font-variant-numeric: tabular-nums;
@@ -1531,27 +1616,27 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .end-stats{
   display: flex; flex-wrap: wrap; gap: 10px 18px;
   margin: 0 0 6px 26px;
-  font: 500 10px/1.4 var(--mono);
+  font: 500 calc(10px * var(--fs))/1.4 var(--mono);
   color: #5a5d4a;
 }
 .end-stats b{ color: #26281f; font-weight: 600; }
 
 
-/* --- 门限白话提示 --- */
+/* --- 闂傚倶鍔戝娲儌閸婄喓妯堥柟缁樺姉閵?--- */
 .thr-tip{
   margin: 0;
-  font: 400 10.5px/1.65 var(--sans);
+  font: 400 calc(9.5px * var(--fs))/1.5 var(--sans);
   color: var(--ink-3);
   letter-spacing: .01em;
 }
 .thr-tip b{ color: var(--ink-2); font-weight: 600; }
 
-/* ---------------------------------------------------------------- 纸上浮层：上手 / 小课堂 */
+/* ---------------------------------------------------------------- 缂侀箖鏅茬粭鍌毭归鑲╂勾闁挎稒鐭粭鍌炲箥?/ 閻忓繐绻楅鎶藉醇?*/
 
 .sheet-kicker{
   display: block;
   margin: 0 0 8px 26px;
-  font: 600 9px/1 var(--sans);
+  font: 600 calc(9px * var(--fs))/1 var(--sans);
   letter-spacing: .22em;
   color: #8c4a34;
 }
@@ -1567,11 +1652,11 @@ body:not(.has-gun) .wing-fire{ display: none; }
   width: 30px; height: 30px;
   border: 1.5px solid #a8342a; border-radius: 50%;
   color: #a8342a;
-  font: 700 14px/1 var(--sans); font-style: normal;
+  font: 700 calc(14px * var(--fs))/1 var(--sans); font-style: normal;
 }
-.steps li > div > b{ display: block; margin-bottom: 3px; font: 600 13.5px/1.4 var(--sans); color: #26281f; }
+.steps li > div > b{ display: block; margin-bottom: 3px; font: 600 calc(13.5px * var(--fs))/1.4 var(--sans); color: #26281f; }
 .steps p b{ font-weight: 600; color: #26281f; }
-.steps li p{ margin: 0 !important; font: 400 11.5px/1.75 var(--sans); color: #42463a !important; }
+.steps li p{ margin: 0 !important; font: 400 calc(11.5px * var(--fs))/1.75 var(--sans); color: #42463a !important; }
 
 .learn-grid{
   display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px;
@@ -1583,8 +1668,8 @@ body:not(.has-gun) .wing-fire{ display: none; }
   border-radius: 2px;
   background: rgba(255,255,255,.32);
 }
-.learn-grid h4{ margin: 0 0 6px; font: 600 12px/1.4 var(--sans); color: #26281f; letter-spacing: .02em; }
-.learn-grid p{ margin: 0 0 6px !important; font: 400 11px/1.72 var(--sans); color: #42463a !important; }
+.learn-grid h4{ margin: 0 0 6px; font: 600 calc(12px * var(--fs))/1.4 var(--sans); color: #26281f; letter-spacing: .02em; }
+.learn-grid p{ margin: 0 0 6px !important; font: 400 calc(11px * var(--fs))/1.72 var(--sans); color: #42463a !important; }
 .learn-grid p:last-child{ margin-bottom: 0 !important; }
 
 @media (max-width: 700px){
@@ -1592,7 +1677,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   .steps, .learn-grid, .sheet-kicker{ margin-left: 18px; }
 }
 
-/* ---------------------------------------------------------------- 提示条 */
+/* ---------------------------------------------------------------- 闁圭粯鍔楅妵姘跺级?*/
 
 .toast{
   position: fixed; left: 50%; bottom: 26px; z-index: 50;
@@ -1602,7 +1687,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   background: linear-gradient(180deg, #3d4335, #2b3025);
   border: 1px solid #1b1f17;
   color: var(--ink);
-  font: 500 11px/1.3 var(--sans);
+  font: 500 calc(11px * var(--fs))/1.3 var(--sans);
   letter-spacing: .04em;
   box-shadow: 0 6px 18px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12);
   opacity: 0;
@@ -1615,10 +1700,10 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .noscript{
   position: fixed; inset: auto 0 0; margin: 0; padding: 12px;
   background: #2b3025; color: var(--ink); text-align: center;
-  font: 400 12px/1.5 var(--sans);
+  font: 400 calc(12px * var(--fs))/1.5 var(--sans);
 }
 
-/* ---------------------------------------------------------------- 自适应 */
+/* ---------------------------------------------------------------- 闁煎浜埀顒€鍊哥花?*/
 
 @media (max-width: 1180px){
   .plate{ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
@@ -1636,7 +1721,7 @@ body:not(.has-gun) .wing-fire{ display: none; }
   .wing-fire .mush-cap{ width: 58px; height: 58px; }
   .wing .fill-i{ display: none; }
   body:not(.has-gun) .wing-fire{ display: none; }
-  /* 手机上击发台压成一条横排：护盖 / 击发钮 / 弹链 */
+  /* 闁归潧顑嗗┃鈧☉鎾筹工閸ゎ噣宕ｉ幋婵嗛叡闁告ê顑嗛崹姘▔閳ь剟寮堕埄鍏狀參骞掗幒鐐电獥闁硅翰鍊楀ú?/ 闁告垼顕цぐ鍌炴煢?/ 鐎殿喖缍婇幗?*/
   .wing-fire{
     display: grid;
     grid-template-columns: auto auto; justify-content: center; align-items: center;
@@ -1645,26 +1730,20 @@ body:not(.has-gun) .wing-fire{ display: none; }
   .wing-fire .wing-h, .wing-fire .chain, .wing-fire .mush-hint, .wing-fire .shtab{ display: none; }
   .wing-fire .mush{ padding: 2px 0; grid-column: 1; grid-row: 1; }
   .wing-fire .cnt-body{ width: 44px; height: 28px; }
-  .wing-fire .cnt-strip b{ height: 28px; font-size: 20px; line-height: 28px; }
-  .wing-fire .drum{ width: 52px; height: 52px; }
+  .wing-fire .cnt-strip b{ height: 28px; font-size: calc(20px * var(--fs)); line-height: 28px; }
   
-  .wing-fire .dr-ch{ width: 10px; height: 10px; margin: -5px 0 0 -5px; }
-.wing-fire .dr-ch:nth-child(1){ transform: rotate(35deg) translateY(-15px); }
-.wing-fire .dr-ch:nth-child(2){ transform: rotate(125deg) translateY(-15px); }
-.wing-fire .dr-ch:nth-child(3){ transform: rotate(215deg) translateY(-15px); }
-.wing-fire .dr-ch:nth-child(4){ transform: rotate(305deg) translateY(-15px); }
-.wing-fire .dr-hub{ width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
-  .wing-fire .feed{ grid-template-columns: 46px 52px; gap: 9px; justify-content: start; }
   .wing-fire .mush-cap{ width: 56px; height: 56px; }
-  .wing-fire .feed{ grid-column: 2; grid-row: 1; justify-content: start; }
   .wing-fire .reload{ grid-column: 1 / -1; margin: 2px 12px 0; }
   .wing-fire #fire-note{ display: none; }
-  .crt{ grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .crt{ grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; }
   .tube-wrap{ width: min(100%, 78vw); grid-column: 1; grid-row: 1; }
   .counter-row{
     flex-direction: row; flex-wrap: wrap; align-items: stretch;
     grid-column: 1; grid-row: 2;
   }
+  .ascope{ grid-column: 1; grid-row: 3; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; }
+  .ascope-read{ grid-column: 1 / -1; grid-row: 2; width: auto; grid-template-columns: repeat(4, auto); justify-content: start; }
+  .ascope-read div{ display: contents; }
   .knob-sm{ margin: 0 0 0 auto; }
   .knob-sm::before{ display: none; }
   .rack{ grid-template-rows: none; }
@@ -1679,16 +1758,16 @@ body:not(.has-gun) .wing-fire{ display: none; }
   .tube-wrap{ width: min(100%, 84vw); }
   .counter-row{ gap: 6px; }
   .odo{ padding: 3px 6px 4px; }
-  .odo b{ font-size: 13px; }
+  .odo b{ font-size: calc(13px * var(--fs)); }
   .mod{ padding: 8px 9px 9px; }
   .thr-body{ grid-template-columns: 104px minmax(0, 1fr); gap: 12px; }
   .knob{ width: 104px; height: 104px; }
   .knob-face{ inset: 16px; }
-  .thr-num b{ font-size: 22px; }
+  .thr-num b{ font-size: calc(22px * var(--fs)); }
   .trk-head, .trk-row{ grid-template-columns: 16px 34px minmax(0, 1fr) 84px; gap: 6px; }
   .sheet{ padding: 20px 18px 16px; }
   .sheet h3, .sheet-cols, .sheet-note, .sheet-btns, .end-goals, .end-stats{ margin-left: 18px; }
-  .stamp{ right: 16px; top: 12px; font-size: 9.5px; }
+  .stamp{ right: 16px; top: 12px; font-size: calc(9.5px * var(--fs)); }
 }
 
 @media (max-height: 720px) and (min-width: 981px){
@@ -1700,33 +1779,56 @@ body:not(.has-gun) .wing-fire{ display: none; }
   .fleck, .trk-row, .sheet{ animation: none !important; }
 }
 
-/* hidden 属性要真能藏住：.mod 的 display:grid 会盖掉 UA 的 [hidden] */
+/* hidden 閻忕偟鍋為埀顑棭娲ｉ柣顏嗗枙閸忔﹢鎸婅箛搴ｇФ闁?mod 闁?display:grid 濞村吋姘ㄥú濠囧箳?UA 闁?[hidden] */
 .mod[hidden]{ display: none !important; }
 
-/* ============================================================ 高炮指挥仪 */
-/* 攻击关的第四块面板：只在有 weapon 的关卡出现（其余关卡整块 hidden）。
-   右栏变四块时，读数面板把格子和灯排收起来，只留下四个键 —— 高度不够分。 */
+/* ============================================================ 濡ゅ倹顭囬崑鏍箰閸ャ劌鐨╁ù?*/
+/* 闁衡偓鐠囨彃姣婇柛蹇撶－濞堟垹绮鈧ú鎾诲锤濡ゅ懏妗ㄩ柡澶婂皡缁变即宕ｉ鍕含闁?weapon 闁汇劌瀚崣褔宕￠垾鍐叉瘔闁绘粌搴滅槐娆撳礂閺堢數绋囬柛蹇撳暱瀹曢亶寮弶鎴炲仴 hidden闁挎稑顦埀?   闁告瑨娅曢悥顕€宕ｅΟ鐑樼＝闁秆勵殕濡炲倿鏁嶅畝鍐惧殺闁轰椒鍗冲浼村级閹稿骸惟闁哄秶鍘ч悺娆撳椽瀹€鈧导鍛村箳閹烘挻鏆悹褔鏀卞鐢告晬鐏炶棄娑ч柣锝嗙懁缁楀懘宕跺☉妤呭殝闂?闁炽儲鏌￠埀?濡ゅ倹锚鐎硅櫕绋夊鍜佹闁告帒妫庨埀?*/
 .rack.is-gun{ grid-template-rows: auto minmax(0, 1fr) auto auto; }
 .rack.is-gun .mod-out{ align-content: end; }
-.rack.is-gun .mod-out .out-grid,
 .rack.is-gun .mod-out .lamps{ display: none; }
+/* 攻击关的读数格：换成击落 / 漏放 / 用弹 */
+.out-cell.k-gun{ display: none; }
+.rack.is-gun .out-cell.k-gun{ display: flex; }
+.rack.is-gun .out-cell.k-track{ display: none; }
+.rack.is-gun .mod-out .out-cell.k-track{ display: none; }
+/* 攻击关右栏四块挤不下：读数只留按键条，成绩挪到指挥仪底下那排格子里 */
+/* 04 小标题留着，成绩面板也要有个抬头 */
+.rack.is-gun .mod-out .out-grid{ display: none; }
+.rack.is-gun .mod-out{ padding: 7px 9px; }
+/* 门限那块在攻击关收掉两行字，给航迹表腾地方 */
+.rack.is-gun .mod-thr .thr-tip{ display: none; }
+.rack.is-gun .mod-thr .thr-line:last-of-type{ display: none; }
+.rack.is-gun .mod-gun{ gap: 5px; }
+/* 攻击关四块同屏：指挥仪底部的四格统计和读数重复，收起来给航迹表腾两行 */
+.big-text.has-gun .gun-stat{ display: none; }
+/* 击发侧翼的「判敌→压钮」提示压住了弹位盘，大字号下藏掉 */
+.big-text.has-gun #fire-note{ display: none; }
+
+/* 读数在攻击关只留「一行成绩 + 键」：格子横排，进度条和副标都收掉 */
+.rack.is-gun .mod-out .out-grid{ display: flex; gap: 6px; }
+.rack.is-gun .mod-out .out-cell{ display: flex; align-items: baseline; gap: 5px; padding: 3px 7px 4px; flex: 0 0 auto; }
+.rack.is-gun .mod-out .out-cell.out-wide{ flex: 1 1 auto; }
+.rack.is-gun .mod-out .out-k{ display: inline; white-space: nowrap; }
+.rack.is-gun .mod-out .out-k em{ display: none; }
+.rack.is-gun .mod-out .out-bar{ display: none; }
 
 .mod-gun{ gap: 7px; }
 .gun-head{ display: flex; align-items: baseline; gap: 8px; }
 .gun-tgt{
-  font: 600 12px/1 var(--sans); letter-spacing: .04em;
+  font: 600 calc(12px * var(--fs))/1 var(--sans); letter-spacing: .04em;
   color: var(--amber);
 }
-.gun-tgt.is-none{ font: 400 10px/1 var(--sans); color: var(--ink-4); }
+.gun-tgt.is-none{ font: 400 calc(10px * var(--fs))/1 var(--sans); color: var(--ink-4); }
 
 .gun-data{ display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; margin: 0; }
 .gun-data > div{
   display: flex; justify-content: space-between; align-items: baseline;
   border-bottom: 1px dotted rgba(0,0,0,.4); padding-bottom: 2px;
 }
-.gun-data dt{ font: 400 9px/1 var(--sans); color: var(--ink-3); }
+.gun-data dt{ font: 400 calc(9px * var(--fs))/1 var(--sans); color: var(--ink-3); }
 .gun-data dd{
-  margin: 0; font: 600 11px/1 var(--mono); color: var(--ink);
+  margin: 0; font: 600 calc(11px * var(--fs))/1 var(--mono); color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1742,8 +1844,8 @@ body:not(.has-gun) .wing-fire{ display: none; }
 .ammo-dots i.spent{ background: #20251b; box-shadow: inset 0 0 0 1px rgba(0,0,0,.55); }
 
 .key-fire{ width: 100%; padding: 9px 10px; gap: 2px; }
-.key-fire b{ font-size: 14px; letter-spacing: .2em; color: var(--amber); }
-.key-fire em{ font-size: 8.5px; color: var(--ink-4); }
+.key-fire b{ font-size: calc(14px * var(--fs)); letter-spacing: .2em; color: var(--amber); }
+.key-fire em{ font-size: calc(8.5px * var(--fs)); color: var(--ink-4); }
 .key-fire:disabled{ opacity: .5; cursor: not-allowed; }
 .key-fire:not(:disabled){
   border-color: #6b4d22;
@@ -1752,15 +1854,333 @@ body:not(.has-gun) .wing-fire{ display: none; }
 }
 .key-fire:not(:disabled):hover{ background: linear-gradient(180deg, #5c4a2c, #443724 55%, #342a1c); }
 
-.gun-stat{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; }
+.gun-stat{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0; }
 .gun-stat > div{
   display: grid; gap: 2px; justify-items: center;
   padding: 4px 2px 5px; border-radius: 2px;
   background: rgba(0,0,0,.26);
   border: 1px solid rgba(0,0,0,.3);
 }
-.gun-stat dt{ font: 400 8.5px/1 var(--sans); color: var(--ink-4); }
+.gun-stat dt{ font: 400 calc(8.5px * var(--fs))/1 var(--sans); color: var(--ink-4); }
 .gun-stat dd{
-  margin: 0; font: 600 12px/1 var(--mono); color: var(--phos-hot);
+  margin: 0; font: 600 calc(12px * var(--fs))/1 var(--mono); color: var(--phos-hot);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- 导弹关：锁定键、照射手轮、制导读数 ---- */
+.sam-fire{ display: grid; gap: calc(7px * var(--fs)); margin-top: calc(6px * var(--fs)); }
+
+.lk-btn{
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+  gap: calc(7px * var(--fs));
+  width: 100%; padding: calc(6px * var(--fs)) calc(9px * var(--fs));
+  border: 1px solid rgba(0,0,0,.55); border-radius: 3px;
+  background: linear-gradient(#252e26, #161d18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 1px 2px rgba(0,0,0,.5);
+  font: 600 calc(9.5px * var(--fs))/1 var(--sans); letter-spacing: .08em;
+  color: var(--ink-2); cursor: pointer;
+}
+.lk-btn:hover{ color: var(--ink); }
+.lk-led{
+  width: calc(7px * var(--fs)); height: calc(7px * var(--fs)); border-radius: 50%;
+  background: #3b2a22; box-shadow: inset 0 0 2px rgba(0,0,0,.8);
+}
+.lk-btn.is-on .lk-led{ background: #ffb267; box-shadow: 0 0 6px rgba(255,150,70,.85); }
+.lk-btn em{
+  font: 700 calc(9.5px * var(--fs))/1 var(--mono); font-style: normal;
+  color: var(--ink-4); letter-spacing: .02em;
+}
+.lk-btn.is-on em{ color: var(--amber); }
+
+.bw{
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+  gap: calc(7px * var(--fs));
+  padding: calc(4px * var(--fs)) calc(3px * var(--fs));
+  border: 1px solid rgba(0,0,0,.45); border-radius: 3px;
+  background: rgba(0,0,0,.24);
+}
+.bw-b{
+  width: calc(24px * var(--fs)); height: calc(22px * var(--fs));
+  display: grid; place-items: center;
+  border: 1px solid rgba(0,0,0,.6); border-radius: 2px;
+  background: linear-gradient(#2b352c, #1a221c);
+  color: var(--ink-3); font: 400 calc(8px * var(--fs))/1 var(--mono);
+  cursor: pointer; user-select: none; touch-action: none;
+}
+.bw-b:hover{ color: var(--phos); }
+.bw-b:active{ background: linear-gradient(#1a221c, #262f27); color: var(--amber); }
+.bw-dial{
+  position: relative; justify-self: center;
+  width: calc(30px * var(--fs)); height: calc(30px * var(--fs));
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #39443a, #151c17 72%);
+  border: 1px solid rgba(0,0,0,.7);
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.08), 0 1px 3px rgba(0,0,0,.55);
+}
+.bw-needle{
+  position: absolute; left: 50%; top: 12%;
+  width: 1.5px; height: 38%;
+  margin-left: -.75px;
+  background: linear-gradient(var(--amber), rgba(255,150,70,.25));
+  transform-origin: 50% 100%;
+  transition: transform .12s ease-out;
+  box-shadow: 0 0 4px rgba(255,150,70,.5);
+}
+.bw-hint{
+  margin: 0; font: 400 calc(7.5px * var(--fs))/1.3 var(--sans);
+  color: var(--ink-4); letter-spacing: .02em; text-align: center;
+}
+
+.sam-read{
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: calc(3px * var(--fs)) calc(7px * var(--fs));
+  margin: calc(4px * var(--fs)) 0 0;
+  padding: calc(4px * var(--fs)) calc(8px * var(--fs));
+  border-radius: 2px; background: rgba(0,0,0,.26);
+  border: 1px solid rgba(0,0,0,.3);
+}
+.sam-read > div{ display: flex; align-items: baseline; gap: calc(4px * var(--fs)); }
+.sam-read dt{ font: 400 calc(7.5px * var(--fs))/1 var(--sans); color: var(--ink-4); letter-spacing: .04em; }
+.sam-read dd{
+  margin: 0; font: 600 calc(10.5px * var(--fs))/1 var(--mono); color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.sam-v.is-on{ color: var(--amber); }
+.sam-v.is-hit{ color: var(--phos-hot); }
+.sam-v.is-bad{ color: #ff9a80; }
+
+/* ---- 手机上别横向溢出：任务键换行、四格读数等分、判性列留够 ---- */
+@media (max-width: 700px){
+  .lvl-tabs{ flex-wrap: wrap; row-gap: 4px; }
+  .lv-key{ padding: 2px 6px; }
+  .counter-row{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+  .odo{ min-width: 0; }
+  .odo b{ overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 640px){
+  .trk-head, .trk-row{ grid-template-columns: 16px 30px minmax(0, 1fr) 100px; }
+  .trk-head span:nth-child(2){ font-size: calc(8px * var(--fs)); }
+  .big-text .trk-head, .big-text .trk-row{ grid-template-columns: 18px 34px minmax(0, 1fr) 104px; }
+  .big-text .cls-btn{ width: 22px; height: 19px; }
+}
+
+/* 手机端收口（!important 兜底：局部规则太多，靠层叠不保险） */
+@media (max-width: 700px){
+  html, body{ max-width: 100%; overflow-x: hidden; }
+  .plate-sn{ flex-wrap: wrap !important; row-gap: 6px; }
+  .lvl-tabs{ display: flex !important; flex-wrap: wrap !important; gap: 4px; }
+  .counter-row{ display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; width: 100% !important; }
+  .odo{ min-width: 0 !important; }
+  .odo b{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cabinet, .plate, .desk, .crt, .rack, .wing, .tube-wrap, .foot, .mod{ max-width: 100% !important; box-sizing: border-box; }
+}
+/* ================================================================ 弹位指示板
+   参考真机的 EP2 控制板：装填步进按键 + 系统指示灯 + 机械计数窗。
+   不画子弹，只做四格"弹位键"：待发时键面弹起、宝石灯亮；打一发按到底、灯灭。
+   整块面板按 --pad 等比缩放（--pad 由全局字号推出，1.5 倍字号时正好 1）。
+   高度差靠三层叠出来 —— 顶面倒角高光、3px 的键壁、落地投影。 */
+.mag{
+  --pad: calc(var(--fs) / 1.5);
+  position: relative;
+  display: grid; justify-items: center; gap: calc(5px * var(--pad));
+  width: calc(132px * var(--pad));
+  margin: calc(2px * var(--pad)) auto 0;
+  padding: calc(7px * var(--pad)) calc(8px * var(--pad)) calc(8px * var(--pad));
+  border-radius: 2px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,0) 40%),
+    linear-gradient(180deg, #3b4430, #2b3225 60%, #222a1b);
+  border: 1px solid #0e1209;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.17),
+    inset 0 -1px 0 rgba(0,0,0,.75),
+    0 3px 9px rgba(0,0,0,.5);
+}
+/* 四角十字螺钉 */
+.mag::before, .mag::after{
+  content:""; position: absolute; width: calc(4px * var(--pad)); height: calc(4px * var(--pad)); border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 44%, rgba(0,0,0,.55) 45% 55%, transparent 56%),
+    radial-gradient(circle at 35% 30%, #9aa486, #5a624d 58%, #262c1d);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.45), 0 1px 1px rgba(0,0,0,.7);
+}
+.mag::before{ left: calc(3px * var(--pad)); top: calc(3px * var(--pad)); }
+.mag::after{ right: calc(3px * var(--pad)); bottom: calc(4px * var(--pad)); }
+
+.mag-h{
+  display: flex; align-items: baseline; justify-self: stretch;
+  padding: 0 1px calc(3px * var(--pad));
+  border-bottom: 1px solid rgba(0,0,0,.5);
+  box-shadow: 0 1px 0 rgba(255,255,255,.055);
+}
+.mag-h b{
+  font: 600 calc(6px * var(--pad))/1 var(--sans); letter-spacing: .24em;
+  color: #c3cdae;
+  text-shadow: 0 -1px 0 rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.10);
+}
+.mag-h em{
+  margin-left: auto;
+  font: 500 calc(5px * var(--pad))/1 var(--mono); font-style: normal;
+  letter-spacing: .08em; color: rgba(170,182,148,.58);
+}
+
+.mag-grid{ display: grid; grid-template-columns: repeat(2, auto); gap: calc(6px * var(--pad)); }
+
+/* 弹位键：键面 = 顶面渐变 + 1px 倒角 + 3px 键壁 + 落地影 */
+.mb{
+  --wall: calc(3px * var(--pad));
+  position: relative; display: block;
+  width: calc(34px * var(--pad)); height: calc(24px * var(--pad));
+  border-radius: 1.5px;
+  border-top: 1px solid rgba(255,255,255,.22);
+  border-left: 1px solid rgba(255,255,255,.10);
+  border-right: 1px solid #0a0d07;
+  border-bottom: 1px solid #070a05;
+  background: linear-gradient(178deg, #626d51 0%, #47523a 42%, #364029 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.20),
+    inset 0 -8px 10px rgba(0,0,0,.30),
+    0 var(--wall) 0 #141810,
+    calc(0px) calc(var(--wall) + 1px) 1px rgba(0,0,0,.55),
+    0 calc(var(--wall) + 3px) 9px rgba(0,0,0,.40);
+  transition: transform .14s cubic-bezier(.3,1.6,.5,1), box-shadow .14s, background .14s, filter .14s;
+}
+.mb b{
+  position: absolute; left: calc(5px * var(--pad)); top: 50%; transform: translateY(-50%);
+  font: 700 calc(10px * var(--pad))/1 var(--mono);
+  color: #e2ebcd;
+  text-shadow: 0 1px 0 rgba(0,0,0,.85), 0 -1px 0 rgba(255,255,255,.16);
+}
+/* 宝石灯：半透明彩色圆顶，亮时中心发白，灭时是一块暗玻璃 */
+.mb .lens{
+  position: absolute; right: calc(4px * var(--pad)); top: 50%;
+  width: calc(8px * var(--pad)); height: calc(8px * var(--pad)); margin-top: calc(-4px * var(--pad));
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 32%, rgba(255,242,205,.86) 0 14%, rgba(246,196,118,.82) 32%, #c98c33 60%, #6f460f 100%);
+  box-shadow:
+    inset 0 -1px 1.5px rgba(0,0,0,.45),
+    inset 0 1px 1px rgba(255,255,255,.42),
+    0 0 5px rgba(214,150,62,.34),
+    0 0 0 1px rgba(16,20,11,.95);
+}
+/* 空位：压到底，但保留一圈轮廓，数得出打了几个 */
+.mb.is-spent{
+  transform: translateY(var(--wall));
+  background: linear-gradient(178deg, #313827 0%, #272e1e 55%, #1e2417 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(0,0,0,.95),
+    inset 0 0 0 1px rgba(168,180,146,.13),
+    0 1px 2px rgba(0,0,0,.5);
+}
+.mb.is-spent b{ color: #7c8769; text-shadow: 0 -1px 0 rgba(0,0,0,.85); }
+.mb.is-spent .lens{
+  background:
+    radial-gradient(circle at 40% 30%, rgba(210,220,196,.16) 0 18%, rgba(0,0,0,0) 40%),
+    radial-gradient(circle at 50% 45%, #080b06 0 50%, #1c2216 84%, #333c28 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(0,0,0,.95),
+    inset 0 1px 1px rgba(255,255,255,.06),
+    0 0 0 1px rgba(150,160,132,.26);
+}
+/* 击发瞬间：键被压到底，擦出一小片暖光 */
+.mb.is-hit{ animation: mbHit .36s ease-out; }
+@keyframes mbHit{
+  0%{ transform: translateY(0); filter: brightness(1.18); }
+  30%{ transform: translateY(calc(var(--wall) + 2px)); filter: brightness(.85); }
+  70%{ transform: translateY(calc(var(--wall) + 1px)); }
+  100%{ transform: translateY(var(--wall)); filter: brightness(1); }
+}
+
+.mag-f{
+  justify-self: stretch; display: flex; align-items: center; justify-content: center;
+  padding-top: calc(4px * var(--pad)); border-top: 1px solid rgba(0,0,0,.5);
+  box-shadow: 0 -1px 0 rgba(255,255,255,.045);
+}
+/* 计数窗 + 右侧刻字标签，排成一行 */
+.mag-f .cnt{
+  display: grid; grid-auto-flow: column; align-items: center; justify-items: center;
+  gap: calc(5px * var(--pad));
+}
+.mag-f .cnt-body{ width: calc(22px * var(--pad)); height: calc(19px * var(--pad)); }
+.mag-f .cnt-strip b{
+  height: calc(19px * var(--pad));
+  font-size: calc(13px * var(--pad));
+  line-height: calc(18px * var(--pad));
+}
+.mag-f .cnt-k{ font-size: calc(6px * var(--pad)); letter-spacing: .14em; }
+
+@media (max-width: 980px){
+  .wing-fire .mag{ grid-column: 2; grid-row: 1; }
+}
+
+/* 射效灯板：飞行中的琥珀灯半明半灭，像面板上那种老继电器 */
+@keyframes blink{
+  0%, 54%{ opacity: 1; }
+  55%, 100%{ opacity: .38; }
+}
+
+/* hidden attribute wins over module display:grid */
+[hidden]{ display: none !important; }
+
+/* ---- mission briefing sheet (layer-brief) ---- */
+.sheet-brief{ width: min(600px, 100%); }
+.brief-k{
+  display: flex; align-items: center; gap: 9px;
+  margin: 0 0 8px 26px;
+  font: 500 calc(9px * var(--fs))/1.2 var(--mono);
+  letter-spacing: .16em; text-transform: uppercase; color: #6a6d58;
+}
+.brief-k b{
+  padding: 2px 7px; background: #2f3128; color: var(--paper);
+  letter-spacing: .12em;
+}
+.brief-k i{ font-style: normal; }
+.sheet-brief h3{ font-size: calc(22px * var(--fs)); letter-spacing: .05em; margin-bottom: 10px; }
+.brief-lead{
+  margin: 0 0 14px 26px !important;
+  font-size: calc(12.5px * var(--fs)); line-height: 1.78; color: #3a3d31;
+}
+.brief-sub{
+  margin: 0 0 5px 26px !important;
+  font: 500 calc(9px * var(--fs))/1.2 var(--mono);
+  letter-spacing: .16em; text-transform: uppercase; color: #6a6d58;
+}
+.brief-how{
+  margin: 0 0 14px 26px; padding: 0;
+  list-style: none; counter-reset: bh;
+}
+.brief-how li{
+  counter-increment: bh;
+  position: relative;
+  margin: 0 0 7px; padding: 0 0 0 22px;
+  font-size: calc(12.5px * var(--fs)); line-height: 1.7; color: #2f3128;
+}
+.brief-how li::before{
+  content: counter(bh);
+  position: absolute; left: 0; top: .28em;
+  width: 15px; height: 15px;
+  display: flex; align-items: center; justify-content: center;
+  font: 600 calc(8.5px * var(--fs))/1 var(--mono);
+  color: var(--paper); background: #8c2a1c;
+  border-radius: 1px;
+}
+.brief-goal{
+  display: flex; gap: 11px; align-items: baseline;
+  margin: 0 0 2px 26px !important;
+  padding: 9px 12px;
+  background: rgba(47,49,40,.055);
+  border-left: 3px solid #8c2a1c;
+  font-size: calc(12.5px * var(--fs)); line-height: 1.6; color: #2f3128;
+}
+.brief-goal b{
+  flex: none;
+  font: 600 calc(9px * var(--fs))/1.2 var(--mono);
+  letter-spacing: .16em; color: #8c2a1c !important;
+}
+@media (max-width: 700px){
+  .sheet-brief{ width: 100%; padding: 20px 18px 16px; }
+  .brief-k, .brief-lead, .brief-sub, .brief-how, .brief-goal{ margin-left: 22px !important; }
+  .brief-lead, .brief-how li{ font-size: 13px; }
+  .sheet-brief h3{ font-size: 20px; }
 }

@@ -25,6 +25,8 @@
     return (a + 360) % 360;
   }
   function wrap360(a) { return ((a % 360) + 360) % 360; }
+  /* 有符号的角差：把任意角折到 (−180, 180]，天线偏差读数用它 */
+  function wrap180(a) { return wrap360(a + 180) - 180; }
 
   /* 波束从 prev 顺时针扫到 next 时，有没有越过方位 a。
      0.25° 容差：目标方位正好贴在波束起步处时，浮点误差会让它"差一点点没到"，
@@ -77,15 +79,28 @@
       kind: wp.kind || 'gun',
       rangeKm: wp.rangeKm || 9,      /* 炮火界：目标进不来就不交火 */
       nearKm: wp.nearKm || 4,        /* 近界：压到这儿算突防 */
-      tFlight: wp.tFlight || 6,      /* 弹丸飞行（sim 秒） */
-      blastKm: wp.blastKm || 0.55,   /* 爆炸半径 */
+      tFlight: wp.tFlight || 6,      /* 弹丸 / 导弹飞行（sim 秒） */
+      blastKm: wp.blastKm || 0.55,   /* 战斗部半径 */
       ammo: wp.ammo || 4, ammo0: wp.ammo || 4,
       reload: wp.reload || 5,        /* 装填（sim 秒） */
       reloading: 0,
-      shots: [],                     /* 飞行中的弹丸 */
-      fx: [],                        /* 爆炸特效（画面衰减用） */
-      kills: 0, fired: 0
+      shots: [],                     /* 飞行中的弹（屏上不画，只在灯板上数秒） */
+      last: null,                    /* 最近一次射效：{hit, dist, id, t} */
+      kills: 0, fired: 0,
+      /* —— 防空导弹专用 —— */
+      headOnKm: wp.headOnKm || 0,    /* 迎头包线：接近率足够高时远界放宽到这儿 */
+      beamWidth: wp.beamWidth || 4,  /* 照射扇区半宽（度）：偏出去就算丢照 */
+      breakTime: wp.breakTime || 2,  /* 连续丢照多少秒算制导中断 */
+      maxInFlight: wp.channels || 1, /* 同时能制导几发 */
+      slew: wp.slew || 5,            /* 天线随动速率（度/秒）：不转手轮也跟着目标慢慢挪 */
+      speed: wp.speed || 0.45        /* 导弹平均速度（公里 / sim 秒） */
     } : null;
+
+    /* 跟踪 / 照射通道：整台机器只有一条（真实的老式单目标跟踪器）。
+       锁上之后天线指向的就是"航迹外推出的方位"，不是目标的真方位 ——
+       外推会偏，所以操作员要拿照射手轮往回拧。 */
+    this.lock = null;
+    this.samStats = { hold: 0, lostT: 0, lost: 0, breaks: 0, locked: 0, friendLock: 0 };
 
     this.initEntities();
   }
@@ -108,10 +123,15 @@
         }),
         wp: 0,
         x: 0, y: 0, live: false, exited: false,
+        /* 蛇行机动：基础航路照走，(bx,by) 记基础位置，x/y 再叠一个侧向摆幅。
+           「按航路走」和「屏幕上的真位置」分开存，外推才有一致性可讲。 */
+        maneuver: t.maneuver || null,
+        bx: 0, by: 0, dx: 1, dy: 0,
         firstBlipSweep: -1,
         acqSweep: -1               /* 覆盖率起点：目标第一次在屏上出现的扫数，晚点批就少吃几扫 */
       };
       ent.x = ent.path[0].x; ent.y = ent.path[0].y;
+      ent.bx = ent.x; ent.by = ent.y;
       self.entities.push(ent);
     });
   };
@@ -203,15 +223,31 @@
       }
       var tgt = e.path[e.wp + 1];
       if (!tgt) { self.exitEntity(e, '飞出量程'); return; }
-      var dx = tgt.x - e.x, dy = tgt.y - e.y;
+      var dx = tgt.x - e.bx, dy = tgt.y - e.by;
       var d = Math.sqrt(dx * dx + dy * dy);
       var step = e.speed * dt;
+      if (d > 1e-9) { e.dx = dx / d; e.dy = dy / d; }
+      var ended = false;
       if (step >= d) {
-        e.x = tgt.x; e.y = tgt.y; e.wp++;
-        if (e.wp >= e.path.length - 1) { self.exitEntity(e, '到达航路终点'); }
+        e.bx = tgt.x; e.by = tgt.y; e.wp++;
+        ended = e.wp >= e.path.length - 1;
       } else {
-        e.x += dx / d * step; e.y += dy / d * step;
+        e.bx += e.dx * step; e.by += e.dy * step;
       }
+      /* 蛇行：从 maneuver.at 起沿航路法向叠一条正弦。
+         目标是这么"拐"的，而航迹只是每圈一个点、靠直线外推 ——
+         外推一拐弯就偏，这就是导弹关里要拿手轮把扇区拉回来的原因。 */
+      var px = e.x, py = e.y;
+      var off = 0;
+      if (e.maneuver && self.t >= e.maneuver.at) {
+        var mp = e.maneuver.period || 9;
+        off = (e.maneuver.ampKm || 0.5) * Math.sin(TAU * (self.t - e.maneuver.at) / mp);
+      }
+      e.x = e.bx - e.dy * off;
+      e.y = e.by + e.dx * off;
+      /* 真速度（给导弹解交会用）。用位置差反推，蛇行也算进去 —— 解算看到的是真运动 */
+      if (dt > 1e-6) { e.vx = (e.x - px) / dt; e.vy = (e.y - py) / dt; }
+      if (ended) self.exitEntity(e, '到达航路终点');
     });
   };
 
@@ -453,6 +489,25 @@
     if (Math.sqrt(vx * vx + vy * vy) < 0.005) return { ok: false, why: 'nosol' };
     if (w.ammo <= 0) return { ok: false, why: 'noammo' };
     if (w.reloading > 0) return { ok: false, why: 'reload', left: w.reloading };
+    /* 导弹：得先咬住、通道没占满、目标在发射包线里 */
+    if (w.kind === 'sam') {
+      if (!this.lock || this.lock.id !== tr.id) return { ok: false, why: 'nolock' };
+      if (this.inFlight() >= w.maxInFlight) return { ok: false, why: 'busy' };
+      var es = this.entityOf(tr.entId);
+      var rr = (es && es.live && !es.exited)
+        ? Math.sqrt(es.x * es.x + es.y * es.y)
+        : Math.sqrt(tr.x * tr.x + tr.y * tr.y);
+      if (rr < w.nearKm) return { ok: false, why: 'tooclose', d: w.nearKm - rr };
+      var far = w.rangeKm;
+      /* 迎头包线：接近率够高时导弹有更多时间，远界可以放宽 */
+      if (w.headOnKm && es && es.live) {
+        var rad = Math.sqrt(es.x * es.x + es.y * es.y) || 1;
+        var closing = -(es.x * (tr.vx || 0) + es.y * (tr.vy || 0)) / rad;
+        if (closing > 0.10) far = w.headOnKm;
+      }
+      if (rr > far) return { ok: false, why: 'outrange', d: rr - far };
+      return { ok: true, r: rr };
+    }
     /* 包线按"目标的真实位置"算，不按航迹点的位置 —— 目标一直在动 */
     var ent = this.entityOf(tr.entId);
     var r = (ent && ent.live && !ent.exited)
@@ -468,6 +523,24 @@
     var w = this.weapon;
     var gate = this.gunReady(tr);
     if (!gate.ok) return gate;
+    /* 导弹：不装定瞄准点 —— 交会点由制导实时刷新，这里只装一枚弹出去 */
+    if (w.kind === 'sam') {
+      var ent0 = this.entityOf(tr.entId);
+      var tf = w.tFlight;
+      var vx0 = ent0 ? (ent0.vx || 0) : (tr.vx || 0);
+      var vy0 = ent0 ? (ent0.vy || 0) : (tr.vy || 0);
+      var ox = ent0 ? ent0.x : tr.x, oy = ent0 ? ent0.y : tr.y;
+      w.ammo--; w.fired++; w.reloading = w.reload;
+      w.shots.push({
+        id: 'M' + w.fired, tid: tr.id, entId: tr.entId, t0: this.t, tf: tf,
+        aimX: ox + vx0 * tf, aimY: oy + vy0 * tf,
+        guidedT: 0, lost: 0, breakLogged: false, state: 'fly'
+      });
+      var az = azOf(ox, oy), rr = Math.sqrt(ox * ox + oy * oy);
+      this.say('第 ' + this.pad3(this.sweepIdx) + ' 圈 · 发射（' + tr.id + '）' +
+        Math.round(az) + '° / ' + rr.toFixed(1) + ' 公里 · 预计 ' + tf.toFixed(0) + ' 秒后交会', 'warn');
+      return { ok: true };
+    }
     var r = Math.sqrt(ax * ax + ay * ay);
     if (r > w.rangeKm * 1.35) return { ok: false, why: 'farmiss' };   /* 点得太离谱：炮弹够不着 */
     w.ammo--;
@@ -499,16 +572,172 @@
     };
   };
 
+  /* --------------------------------------------------------- 跟踪 / 照射 */
+
+  /* 锁定：把跟踪通道交给某条航迹。锁的是"航迹"，不是真目标 ——
+     天线指向的是这条航迹外推出来的方位，外推会偏。 */
+  Sim.prototype.lockOn = function (tr) {
+    var w = this.weapon;
+    if (!w || w.kind !== 'sam') return { ok: false, why: 'noweapon' };
+    if (!tr || tr.state !== 'live') return { ok: false, why: 'gone' };
+    var vx = tr.vx || 0, vy = tr.vy || 0;
+    if (Math.sqrt(vx * vx + vy * vy) < 0.005) return { ok: false, why: 'nosol' };
+    if (this.lock && this.lock.id === tr.id) return { ok: true, already: true };
+    var est = this.beamEstAz(tr);
+    this.lock = {
+      id: tr.id, entId: tr.entId, az: est.az, lostT: 0, wasLost: false,
+      since: this.t, holds: 0, lost: 0, err: 0
+    };
+    this.samStats.locked++;
+    if (tr.cls === 'friend' || tr.iff) {
+      this.samStats.friendLock++;
+      this.say('第 ' + this.pad3(this.sweepIdx) + ' 圈 · 跟踪通道压住了应答机 ' + tr.id + ' —— 别开火', 'bad');
+    } else {
+      this.say('第 ' + this.pad3(this.sweepIdx) + ' 圈 · 跟踪通道锁定 ' + tr.id +
+        '（方位 ' + Math.round(est.az) + '°）', 'hit');
+    }
+    return { ok: true };
+  };
+
+  Sim.prototype.unlock = function () { this.lock = null; };
+
+  /* 照射手轮：整度转天线。只在锁定后有效 —— 这就是导弹关里"盯住"的手。 */
+  Sim.prototype.turnBeam = function (deg) {
+    if (!this.lock || !this.weapon || this.weapon.kind !== 'sam') return false;
+    this.lock.az = wrap360(this.lock.az + deg);
+    return true;
+  };
+
+  /* 航迹外推出的此刻方位：线性外推，外推不是真值 */
+  Sim.prototype.beamEstAz = function (tr) {
+    var vx = tr.vx || 0, vy = tr.vy || 0;
+    var h = tr.hist && tr.hist.length ? tr.hist[tr.hist.length - 1] : null;
+    var lastT = (tr.fixT != null) ? tr.fixT : ((h && h.s != null) ? h.s * this.sweepPeriod : 0);
+    var dt = Math.max(0, Math.min(this.sweepPeriod * 1.2, this.t - lastT));
+    var nx = tr.x + vx * dt, ny = tr.y + vy * dt;
+    return { az: azOf(nx, ny), x: nx, y: ny };
+  };
+
+  Sim.prototype.inFlight = function () {
+    var w = this.weapon;
+    if (!w) return 0;
+    return w.shots.filter(function (s) { return s.state !== 'dead'; }).length;
+  };
+
+  /* 制导一拍：天线随动 → 偏差角 → 丢照计时 → 导弹推进 / 末段判定 */
+  Sim.prototype.stepSam = function (dt) {
+    var w = this.weapon, self = this;
+    if (!w || w.kind !== 'sam') return;
+    var lock = this.lock;
+
+    if (lock) {
+      var tr = null;
+      this.tracks.forEach(function (t) { if (t.id === lock.id) tr = t; });
+      if (!tr || tr.state !== 'live') { this.unlock(); lock = null; }
+    }
+
+    if (lock) {
+      var tr2 = null;
+      this.tracks.forEach(function (t) { if (t.id === lock.id) tr2 = t; });
+      var est = this.beamEstAz(tr2);
+      /* 天线随动只在大偏差时追：手轮拧进去的小修正不该被立刻抹掉 */
+      var d = wrap180(est.az - lock.az);
+      if (Math.abs(d) > w.beamWidth * 0.75) {
+        var m = Math.min(Math.abs(d), w.slew * dt);
+        lock.az = wrap360(lock.az + (d > 0 ? m : -m));
+      }
+      var ent = this.entityOf(lock.entId);
+      var truthAz = (ent && ent.live && !ent.exited) ? azOf(ent.x, ent.y) : est.az;
+      lock.err = wrap180(truthAz - lock.az);
+      if (Math.abs(lock.err) <= w.beamWidth) {
+        lock.lostT = 0;
+        lock.holds += dt;
+        this.samStats.hold += dt;
+        if (lock.wasLost) {
+          lock.wasLost = false;
+          this.say('第 ' + this.pad3(this.sweepIdx) + ' 圈 · 重新照住 ' + lock.id, 'hit');
+        }
+      } else {
+        lock.lostT += dt;
+        this.samStats.lostT += dt;
+        if (lock.lostT > w.breakTime) {
+          lock.lostT = 0;
+          lock.wasLost = true;
+          lock.lost++;
+          this.samStats.lost++;
+          this.say('第 ' + this.pad3(this.sweepIdx) + ' 圈 · 丢照 ' + lock.id +
+            '（偏差 ' + lock.err.toFixed(1) + '°）', 'bad');
+          lock.az = est.az;   /* 丢失后天线被拉回估算方位 */
+        }
+      }
+    }
+
+    /* 导弹：由锁定的那条航迹制导。照住 → 交会点跟着目标真运动刷新；
+       照丢 → 交会点冻住，最后按冻住的那一点判生死。 */
+    w.shots.forEach(function (s) {
+      if (s.state === 'dead') return;
+      var left = s.t0 + s.tf - self.t;
+      var guided = !!(lock && lock.id === s.tid && Math.abs(lock.err) <= w.beamWidth);
+      if (guided) {
+        var e2 = self.entityOf(s.entId);
+        if (e2 && e2.live && !e2.exited) {
+          s.aimX = e2.x + (e2.vx || 0) * Math.max(0, left);
+          s.aimY = e2.y + (e2.vy || 0) * Math.max(0, left);
+          s.guidedT += dt;
+        }
+      } else {
+        s.lost += dt;
+        if (s.lost > w.breakTime && !s.breakLogged) {
+          s.breakLogged = true;
+          self.samStats.breaks++;
+          self.say('第 ' + self.pad3(self.sweepIdx) + ' 圈 · 导弹 ' + s.id + ' 制导中断', 'bad');
+        }
+      }
+      if (left <= 0) { self.resolveSam(s); }
+    });
+    w.shots = w.shots.filter(function (s) { return s.state !== 'dead'; });
+  };
+
+  Sim.prototype.resolveSam = function (s) {
+    var w = this.weapon;
+    var e = this.entityOf(s.entId);
+    var dist = e ? Math.sqrt((e.x - s.aimX) * (e.x - s.aimX) + (e.y - s.aimY) * (e.y - s.aimY)) : null;
+    var broke = s.breakLogged && s.guidedT < s.tf * 0.5;
+    var hit = dist != null && dist <= w.blastKm && !broke;
+    s.state = 'dead';
+    w.last = {
+      t: this.t, firedT: s.t0, hit: hit, dist: dist, id: e ? e.id : null,
+      label: e ? (e.label || '空中目标') : null,
+      why: hit ? 'hit' : (broke ? 'lost' : 'miss')
+    };
+    if (hit) {
+      w.kills++;
+      e.killed = true; e.exited = true; e.killT = this.t;
+      this.tracks.forEach(function (tr) { if (tr.entId === e.id) tr.state = 'killed'; });
+      this.blips = this.blips.filter(function (b) { return b.entId !== e.id; });
+      this.sweepBlips = this.sweepBlips.filter(function (b) { return b.entId !== e.id; });
+      this.say('第 ' + this.pad3(this.sweepIdx) + ' 圈 · 击落 ' + e.id + '（' +
+        (e.label || '空中目标') + '，末段偏差 ' + dist.toFixed(2) + ' 公里）', 'hit');
+    } else if (broke) {
+      this.say('第 ' + this.pad3(this.sweepIdx) + ' 圈 · 导弹 ' + s.id + ' 制导中断，未命中', 'bad');
+    } else {
+      this.say('第 ' + this.pad3(this.sweepIdx) + ' 圈 · 未命中（末段偏差 ' +
+        (dist == null ? '—' : dist.toFixed(2) + ' 公里') + '）', 'dim');
+    }
+  };
+
   Sim.prototype.stepWeapon = function (dt) {
     var w = this.weapon;
     if (!w) return;
     var self = this;
     if (w.reloading > 0) w.reloading = Math.max(0, w.reloading - dt);
-    var due = w.shots.filter(function (s) { return self.t >= s.t0 + s.tf; });
-    w.shots = w.shots.filter(function (s) { return self.t < s.t0 + s.tf; });
-    due.forEach(function (s) { self.detonate(s); });
-    /* 爆炸特效用完就丢，别让队列越攒越长（画面自己按 age 衰减） */
-    w.fx = w.fx.filter(function (f) { return self.t - f.t0 <= f.life + 0.3; });
+    /* 导弹走制导那一路：天线、丢照、交会点都在 stepSam 里推进 */
+    if (w.kind === 'sam') { this.stepSam(dt); }
+    else {
+      var due = w.shots.filter(function (s) { return self.t >= s.t0 + s.tf; });
+      w.shots = w.shots.filter(function (s) { return self.t < s.t0 + s.tf; });
+      due.forEach(function (s) { self.detonate(s); });
+    }
     if (this.over) return;
     /* 近界：目标压到炮位近旁 —— 这一关就没得打了 */
     this.entities.forEach(function (e) {
@@ -531,8 +760,15 @@
       var d = Math.sqrt(dx * dx + dy * dy);
       if (d < bestD) { bestD = d; best = e; }
     });
-    w.fx.push({ kind: 'blast', x: s.x1, y: s.y1, t0: this.t, life: 0.45, hit: bestD <= w.blastKm });
-    if (best && bestD <= w.blastKm) {
+    var hit = !!best && bestD <= w.blastKm;
+    /* 射效只记在指挥仪的灯板上：屏上不画弹丸、也不画炸点 */
+    w.last = {
+      t: this.t, firedT: s.t0, hit: hit,
+      dist: best ? bestD : null,
+      id: best ? best.id : null,
+      label: best ? (best.label || '空中目标') : null
+    };
+    if (hit) {
       w.kills++;
       best.killed = true; best.exited = true; best.killT = this.t;
       this.tracks.forEach(function (tr) { if (tr.entId === best.id) tr.state = 'killed'; });
@@ -555,10 +791,25 @@
       return e.kind === 'raid' && e.exited && !e.killed;
     }).length;
     var total = this.entities.filter(function (e) { return e.kind === 'raid'; }).length;
+    var guid = this.inFlight();
+    var lock = this.lock;
+    var holdS = this.samStats.hold, lostS = this.samStats.lostT;
     return {
       ammo: w.ammo, ammo0: w.ammo0, reloading: w.reloading,
       rangeKm: w.rangeKm, nearKm: w.nearKm, tFlight: w.tFlight,
-      kills: w.kills, fired: w.fired, leaked: leaked, total: total
+      headOnKm: w.headOnKm, kind: w.kind, maxInFlight: w.maxInFlight,
+      kills: w.kills, fired: w.fired, leaked: leaked, total: total,
+      /* 制导读数 */
+      lockId: lock ? lock.id : null, lockAz: lock ? lock.az : null,
+      beamErr: lock ? lock.err : null, lockLost: lock ? lock.lost : 0,
+      hold: holdS, lostT: lostS, locked: this.samStats.locked,
+      lostTotal: this.samStats.breaks, beamLost: this.samStats.lost,
+      friendLock: this.samStats.friendLock,
+      inFlight: guid,
+      holdPct: (holdS + lostS) > 0 ? holdS / (holdS + lostS) : 1,
+      shots: w.shots.map(function (s) {
+        return { id: s.id, tid: s.tid, t0: s.t0, tf: s.tf, aimX: s.aimX, aimY: s.aimY };
+      })
     };
   };
 
@@ -584,9 +835,20 @@
       w: this.weapon ? {
         ammo: this.weapon.ammo, reloading: this.weapon.reloading,
         kills: this.weapon.kills, fired: this.weapon.fired,
+        last: this.weapon.last ? {
+          t: this.weapon.last.t, hit: this.weapon.last.hit,
+          dist: this.weapon.last.dist, id: this.weapon.last.id
+        } : null,
         shots: this.weapon.shots.map(function (s) {
-          return { x1: s.x1, y1: s.y1, t0: s.t0, tf: s.tf };
-        })
+          return { x1: s.x1, y1: s.y1, t0: s.t0, tf: s.tf, aimX: s.aimX, aimY: s.aimY };
+        }),
+        /* 制导状态也进快照：回放时扇区与偏差读数要跟当时一帧对得上 */
+        sam: this.weapon.kind === 'sam' ? {
+          lockId: this.lock ? this.lock.id : null,
+          az: this.lock ? this.lock.az : null,
+          err: this.lock ? this.lock.err : null,
+          lost: this.samStats.lost, hold: this.samStats.hold
+        } : null
       } : null
     };
     this.snapshots.push(snap);

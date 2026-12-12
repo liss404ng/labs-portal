@@ -41,6 +41,9 @@
         <button type="button" role="tab" class="lv-key" data-lv="1" aria-selected="false">任务 2</button>
         <button type="button" role="tab" class="lv-key" data-lv="2" aria-selected="false">任务 3</button>
         <button type="button" role="tab" class="lv-key" data-lv="3" aria-selected="false">任务 4</button>
+        <button type="button" role="tab" class="lv-key" data-lv="4" aria-selected="false">任务 5</button>
+        <button type="button" role="tab" class="lv-key" data-lv="5" aria-selected="false">任务 6</button>
+        <button type="button" role="tab" class="lv-key" data-lv="6" aria-selected="false">任务 7</button>
       </div>
     </div>
   </header>
@@ -69,22 +72,18 @@
         <li class="wl-i warn" id="wl-hot"><b></b><span>过热</span></li>
       </ul>
 
-      <p class="wing-n">波段 <b>L</b><br>脉冲 <b>1.2</b> 微秒<br>扇扫 <b id="wing-rpm">7</b> 圈/分</p>
+      <dl class="wing-spec">
+        <div><dt>波段</dt><dd>L</dd></div>
+        <div><dt>脉冲</dt><dd>1.2 微秒</dd></div>
+        <div><dt>扇扫</dt><dd><span id="wing-rpm">7</span> 圈/分</dd></div>
+      </dl>
 
       <div class="fill-i" aria-hidden="true">
-        <div class="band is-v">
-          <i class="band-t"></i>
-          <ol class="band-k"><li>声</li><li>L</li><li>S</li><li>C</li><li>X</li></ol>
-        </div>
-        <p class="plate-mini"><span>П-12 发射机</span><span>1978 出厂</span><span>校验 2026.11</span></p>
+        <p class="plate-mini"><span>П-12 发射机 · 1978</span><span>校验 2026.11</span></p>
       </div>
     </aside>
 
     <section class="crt" aria-label="显示器">
-
-      <aside class="notes" aria-label="雷达速记：圆屏是电子束扫出来的；亮的新，暗的是余辉；门限是信噪比及格线；一环十公里，外圈读方位。">
-        <span class="notes-strip"><b class="notes-h">速记</b>　　<span class="nseg">圆屏是电子束扫出来的</span><i class="nsep">｜</i><span class="nseg">亮的新，暗的是余辉</span><i class="nsep">｜</i><span class="nseg">门限是信噪比及格线</span><i class="nsep">｜</i><span class="nseg">一环十公里，外圈读方位</span></span>
-      </aside>
 
       <div class="tube-wrap">
         <div class="dial" aria-hidden="true">
@@ -131,6 +130,19 @@
         </div>
       </div>
 
+      <div class="ascope" aria-label="回波指示器">
+        <div class="ascope-h"><i>АС-4</i><span>回波指示</span></div>
+        <div class="ascope-box">
+          <canvas id="ascope" role="img"
+                  aria-label="A 型显示器：波束扫过目标时，按距离画出回波幅度"></canvas>
+          <i class="ascope-rast" aria-hidden="true"></i>
+        </div>
+        <dl class="ascope-read">
+          <div><dt>峰值</dt><dd id="asc-peak">—</dd></div>
+          <div><dt>距离</dt><dd id="asc-rng">—</dd></div>
+        </dl>
+      </div>
+
     </section>
 
     <aside class="rack" aria-label="操作台">
@@ -163,7 +175,7 @@
           </div>
         </div>
 
-        <p class="thr-tip">往<b>左</b>拧：远处弱目标也看得见，但满屏雪花，容易误起批。<br>往<b>右</b>拧：屏面干净，远处的弱目标直接消失。</p>
+        <p class="thr-tip">往<b>左</b>拧看得远、雪花多；往<b>右</b>拧屏面净、弱目标丢。</p>
       </section>
 
       <section class="mod mod-trk">
@@ -183,7 +195,7 @@
       </section>
 
       <section class="mod mod-gun" id="mod-gun" hidden>
-        <h2><i class="tag">03</i><span>高炮指挥仪</span><em>解算与开炮</em></h2>
+        <h2 id="mod-gun-h"><i class="tag">03</i><span>高炮指挥仪</span><em>解算与开炮</em></h2>
 
         <div class="gun-head">
           <span class="out-k">交火目标<em>点航迹行选中</em></span>
@@ -193,7 +205,7 @@
         <dl class="gun-data">
           <div><dt>距离</dt><dd id="gun-r">—</dd></div>
           <div><dt>速度</dt><dd id="gun-v">—</dd></div>
-          <div><dt>提前量</dt><dd id="gun-lead">—</dd></div>
+          <div><dt id="gun-lead-k">提前量</dt><dd id="gun-lead">—</dd></div>
           <div><dt>飞行</dt><dd id="gun-tf">6.0 秒</dd></div>
         </dl>
 
@@ -205,11 +217,31 @@
 
         <p class="gun-state" id="fire-state">击发：等航迹判敌</p>
 
+        <!-- 射效灯板：弹丸出去六秒才见分晓，屏上不画弹道，只看这两盏灯 -->
+        <div class="guns" id="guns" role="status" aria-live="polite" aria-label="射后结果">
+          <div class="guns-l">
+            <i class="gun-lamp" id="gh-fly"><b></b><span>射击中</span></i>
+            <i class="gun-lamp" id="gh-hit"><b></b><span>击毁</span></i>
+            <i class="gun-lamp" id="gh-miss"><b></b><span>未中</span></i>
+          </div>
+          <p class="guns-t" id="gun-hit">待击发 · 每发飞行 6 秒</p>
+        </div>
+
         <dl class="gun-stat">
           <div><dt>击落</dt><dd id="gun-kills">0</dd></div>
           <div><dt>用弹</dt><dd id="gun-fired">0</dd></div>
           <div><dt>漏放</dt><dd id="gun-leaked">0</dd></div>
           <div><dt>虚警</dt><dd id="gun-fa">0</dd></div>
+          <div><dt>覆盖</dt><dd id="gun-cov">—</dd></div>
+        </dl>
+
+        <!-- 导弹关的制导读数：锁定谁、天线指哪儿、偏差多少、还有几条通道、丢照多久 -->
+        <dl class="sam-read" id="mod-sam" hidden>
+          <div><dt>锁定</dt><dd class="sam-v" id="sam-lock">未锁</dd></div>
+          <div><dt>照射</dt><dd class="sam-v" id="sam-az">—</dd></div>
+          <div><dt>偏差</dt><dd class="sam-v" id="sam-err">—</dd></div>
+          <div><dt>通道</dt><dd class="sam-v" id="sam-ch">0 / 1</dd></div>
+          <div><dt>丢照</dt><dd class="sam-v" id="sam-lost">—</dd></div>
         </dl>
       </section>
 
@@ -217,18 +249,31 @@
         <h2><i class="tag">04</i><span>读数</span><em>这一班的成绩</em></h2>
 
         <div class="out-grid">
-          <div class="out-cell out-wide">
+          <!-- 跟踪/判性关看覆盖率，攻击关看战绩：同一格子两套面孔，CSS 按 .is-gun 切换 -->
+          <div class="out-cell out-wide k-track">
             <span class="out-k">覆盖率<em>跟上了多少圈</em></span>
             <b class="out-v" id="m-cov">0%</b>
             <i class="out-bar"><i id="m-cov-bar"></i></i>
           </div>
-          <div class="out-cell">
+          <div class="out-cell k-track">
             <span class="out-k">虚警<em>抓错的次数</em></span>
             <b class="out-v" id="m-fa">0</b>
           </div>
-          <div class="out-cell">
+          <div class="out-cell k-track">
             <span class="out-k">航迹数</span>
             <b class="out-v" id="m-tracks">0</b>
+          </div>
+          <div class="out-cell k-gun">
+            <span class="out-k">击落<em>打下来的</em></span>
+            <b class="out-v" id="w-kills">0</b>
+          </div>
+          <div class="out-cell k-gun">
+            <span class="out-k">漏放<em>漏过去的</em></span>
+            <b class="out-v" id="w-leaked">0</b>
+          </div>
+          <div class="out-cell k-gun">
+            <span class="out-k">用弹<em>打了几发</em></span>
+            <b class="out-v" id="w-fired">0</b>
           </div>
         </div>
 
@@ -265,22 +310,38 @@
       </button>
       <p class="mush-hint" id="fire-hint">先判敌</p>
 
-      <!-- 余弹：机械计数窗 + 转轮弹鼓（米格式，打一发滚一格） -->
-      <div class="feed" id="feed">
-        <div class="cnt" id="cnt" role="img" aria-label="余弹 4 发">
-          <span class="cnt-body" aria-hidden="true"><i class="cnt-strip" id="cnt-strip"><b>4</b><b>3</b><b>2</b><b>1</b><b>0</b></i></span>
-          <span class="cnt-k">余弹</span>
+      <!-- 导弹关：锁定键 + 照射手轮。高炮关整块隐掉。 -->
+      <div class="sam-fire" id="sam-fire" hidden>
+        <button type="button" class="lk-btn" id="btn-lock" aria-label="锁定或解除锁定">
+          <i class="lk-led"></i><span>锁定</span><em id="lk-id">未锁</em>
+        </button>
+        <div class="bw">
+          <button type="button" class="bw-b" id="bw-l" aria-label="照射左转">&#9664;</button>
+          <i class="bw-dial" aria-hidden="true"><i class="bw-needle" id="bw-needle"></i></i>
+          <button type="button" class="bw-b" id="bw-r" aria-label="照射右转">&#9654;</button>
         </div>
-        <div class="drum" id="drum" aria-hidden="true">
-          <i class="dr-ring" id="dr-ring"><i class="dr-ch"></i><i class="dr-ch"></i><i class="dr-ch"></i><i class="dr-ch"></i></i>
-          <i class="dr-hub"></i>
+        <p class="bw-hint">A / D 或箭头 · 手控照射</p>
+      </div>
+
+      <!-- 弹位指示板：四个按钮式弹位键，打一发那一格按到底、指示灯灭 -->
+      <div class="mag" id="mag" role="img" aria-label="弹位 4 格全部待发，余弹 4 发">
+        <div class="mag-h"><b>弹位</b><em>ПУ-4</em></div>
+        <div class="mag-grid" id="mag-grid">
+          <span class="mb"><b>1</b><i class="lens"></i></span>
+          <span class="mb"><b>2</b><i class="lens"></i></span>
+          <span class="mb"><b>3</b><i class="lens"></i></span>
+          <span class="mb"><b>4</b><i class="lens"></i></span>
+        </div>
+        <div class="mag-f">
+          <div class="cnt" id="cnt" aria-hidden="true">
+            <span class="cnt-body"><i class="cnt-strip" id="cnt-strip"><b>4</b><b>3</b><b>2</b><b>1</b><b>0</b></i></span>
+            <span class="cnt-k">余弹</span>
+          </div>
         </div>
       </div>
       <i class="reload" aria-hidden="true"><i id="fire-reload"></i></i>
 
-      <p class="wing-n" id="fire-note">判敌 → 压钮<br>四发弹</p>
-
-      <dl class="shtab fill-i">
+      <dl class="shtab fill-i" id="shtab">
         <div><dt>弹种</dt><dd>曳光杀伤榴弹</dd></div>
         <div><dt>引信</dt><dd>触发</dd></div>
         <div><dt>初速</dt><dd>1000 米/秒</dd></div>
@@ -331,14 +392,14 @@
         <i>3</i>
         <div>
           <b>在右栏判敌我</b>
-          <p>航迹表每行有三个小键：<b>敌</b> / <b>友</b> / <b>？</b>。起批晚、跟丢了，评分就掉——所以越早发现越好。</p>
+          <p>航迹表每行有四个小键：<b>敌</b> / <b>友</b> / <b>？</b>，最后一个 <b>×</b> 是撤批。起批晚、跟丢了，评分就掉——所以越早发现越好。</p>
         </div>
       </li>
     <li id="guide-step4" hidden>
         <i>4</i>
         <div>
           <b>炮关：判完敌再开火</b>
-          <p>判成<b>敌</b>的航迹要再等两圈，机器才解得出提前量：屏上画出箭头、右翼「诸元」「跟踪」两盏链灯亮起，压右翼那颗<b>红色大钮</b>（或按空格）就能打。四发弹，右翼的<b>余弹窗</b>和<b>转轮</b>打一发滚一格，打空就没了。</p>
+          <p>判成<b>敌</b>的航迹要再等两圈，机器才解得出提前量：屏上画出箭头、右翼「诸元」「跟踪」两盏链灯亮起，压右翼那颗<b>红色大钮</b>（或按空格）就能打。四发弹，右翼四格<b>弹位键</b>打一发按下去一格、<b>余弹窗</b>退一位，打空就没了。</p>
         </div>
       </li>
     </ol>
@@ -400,12 +461,26 @@
         <p><b>判性</b>　航迹行里点 敌 / 友；有友军应答的航迹起批时自动判友。判错了可以重点。</p>
         <p><b>虚警</b>　拿噪声起了批、三圈内没跟上，就记一次虚警（告警灯亮）。及时撤销不计。</p>
         <p><b>回放</b>　点底部胶片条回到任意一圈，画面冻结重画；点「回到实时」或按 Esc 恢复。</p>
-        <p><b>开火</b>　判敌后等机器解出提前量，屏上箭头一亮就压红色击发钮（空格同效）。四发弹，装填五秒；右翼的机械<b>余弹窗</b>和<b>转轮</b>打一发滚一格。</p>
-        <p><b>键位</b>　空格 暂停 / 继续（有炮的任务里 = 击发），R 重来，← → 逐圈，1 / 2 / 3 / 4 换任务，? 说明。</p>
+        <p><b>开火</b>　判敌后等机器解出提前量，屏上箭头一亮就压红色击发钮（空格同效）。四发弹，装填五秒；右翼四格<b>弹位键</b>打一发按下去一格、<b>余弹窗</b>退一位。</p>
+        <p><b>导弹</b>　有导弹的任务里，先点航迹锁定，机器再对着一片空域照射；屏上那道扇区就是天线此刻压住的方位。A / D 或左右箭头能手动拽，扇区跟不上目标、丢照超过三秒，这一发就废了；锁了友军也算白打。</p>
+        <p><b>键位</b>　空格 暂停 / 继续（有炮的任务里 = 击发，有导弹的任务里 = 发射），A / D 手控照射，R 重来，← → 逐圈，1–7 换任务，? 说明。</p>
       </div>
     </div>
     <p class="sheet-note">门限是这台机器上唯一真正要你做决定的东西：<b>抬高</b>屏面干净，但远端弱目标一起消失；<b>压低</b>看得远，噪声铺满屏。</p>
     <div class="sheet-btns"><button type="button" class="key" data-close><b>知道了</b><em>收起来</em></button></div>
+  </div>
+</div>
+
+<!-- 任务简报：每次开任务前，先用白话讲清楚这一关要做什么、怎么算过 -->
+<div class="layer" id="layer-brief" hidden>
+  <div class="sheet sheet-brief" role="dialog" aria-modal="true" aria-labelledby="brief-h">
+    <p class="brief-k"><b id="brief-code">S01</b><i id="brief-kind">雷达值班任务</i></p>
+    <h3 id="brief-h">初见回波</h3>
+    <p class="brief-lead" id="brief-lead"></p>
+    <p class="brief-sub">这一关怎么做</p>
+    <ol class="brief-how" id="brief-how"></ol>
+    <p class="brief-goal"><b>过关</b><span id="brief-goal"></span></p>
+    <div class="sheet-btns"><button type="button" class="key key-hot" id="btn-brief-ok"><b>开始值班</b><em>空格 / 回车</em></button></div>
   </div>
 </div>
 

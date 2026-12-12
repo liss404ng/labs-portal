@@ -15,6 +15,12 @@
   function pad3n(n) { return ('00' + n).slice(-3); }
 
   var D2R = Math.PI / 180;
+
+  /* 画布里的字号也要跟着 --fs 走：整机缩放之外，用户调大字号时管面标注不能还是小字 */
+  var SCALE = 1;
+  function readUiScale() {
+    try { return parseFloat(getComputedStyle(root).getPropertyValue('--fs')) || 1; } catch (e) { return 1; }
+  }
   var MONO = 'ui-monospace, "SF Mono", Consolas, monospace';
   var SANS = '"PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
 
@@ -120,6 +126,7 @@
   /* ---------------------------------------------------------------- 主绘制 */
 
   Scope.prototype.draw = function (sim, opts) {
+    SCALE = readUiScale();
     opts = opts || {};
     var frozen = opts.frozen || null;      /* 回放快照（null = 实时） */
     var view = frozen || sim;
@@ -146,6 +153,7 @@
     this.drawBlips(view, sweepIdx, thrView);
     this.drawTracks(view, frozen);
     this.drawEngage(sim, opts, view, frozen);
+    this.drawSam(sim, view, frozen, opts);
     /* 注：管面是圆的，四角的读数会被 CSS 圆裁掉；实时/圈数/门限/量程
        交给管外的 mask-tag、计数窗和底部胶片标签，不在圆内重复。 */
     this.drawCursor(hover, hit, sweepIdx, sim);
@@ -207,7 +215,7 @@
     }
 
     /* 方位数字，每 30° */
-    ctx.font = '8.5px ' + MONO;
+    ctx.font = (8.5 * SCALE).toFixed(1) + 'px ' + MONO;
     for (var d = 0; d < 360; d += 30) {
       var lab = pad2(d);
       var lp = this.project(d, this.rangeKm);
@@ -228,7 +236,7 @@
     }
 
     /* 距离标号，沿 132° 方位 */
-    ctx.font = '8px ' + MONO;
+    ctx.font = (8 * SCALE).toFixed(1) + 'px ' + MONO;
     ctx.textAlign = 'left';
     for (var rk = 1; rk <= 4; rk++) {
       var rr2 = R * rk / 4;
@@ -362,6 +370,9 @@
       var bad = tr.state === 'false';
       var killed = tr.state === 'killed';
 
+      /* 打掉的航迹整条撤下：屏上不留红叉、也不写"击落"——战果由指挥仪的射效灯板报 */
+      if (killed) return;
+
       ctx.save();
       ctx.globalAlpha = (bad ? 0.45 : (lost ? 0.6 : 0.95)) * dim;
 
@@ -389,26 +400,12 @@
       ctx.fillStyle = color;
       ctx.lineWidth = 1.4;
 
-      if (killed) {
-        /* 击落：红叉 + 标注，位置停在最后相关的那个点上 */
-        ctx.globalAlpha = 0.95;
-        ctx.strokeStyle = C.foe;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(p.x - s, p.y - s); ctx.lineTo(p.x + s, p.y + s);
-        ctx.moveTo(p.x + s, p.y - s); ctx.lineTo(p.x - s, p.y + s);
-        ctx.stroke();
-        ctx.font = '8px ' + SANS;
-        ctx.fillStyle = C.foe;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('击落', p.x + s + 3, p.y + 1);
-      } else if (bad) {
+      if (bad) {
         ctx.beginPath();
         ctx.moveTo(p.x - s + 1, p.y - s + 1); ctx.lineTo(p.x + s - 1, p.y + s - 1);
         ctx.moveTo(p.x + s - 1, p.y - s + 1); ctx.lineTo(p.x - s + 1, p.y + s - 1);
         ctx.stroke();
-        ctx.font = '7.5px ' + MONO;
+        ctx.font = (7.5 * SCALE).toFixed(1) + 'px ' + MONO;
         ctx.fillStyle = C.foe;
         ctx.globalAlpha *= 0.8;
         ctx.textAlign = 'left';
@@ -451,15 +448,13 @@
       }
 
       /* 数据块 */
-      if (!killed) {
-        var lines = [
-          tr.id + (lost ? ' · LOST' : ''),
-          pad2(Math.round(brg) % 360) + '\u00b0 ' + rng.toFixed(1)
-        ];
-        var right = p.x < self.cx;
-        self.drawTag(p.x + (right ? 18 : -18), p.y - 17, lines, !right, color, dim,
-          p.x + (right ? hh + 1 : -hh - 1), p.y - hh - 1);
-      }
+      var lines = [
+        tr.id + (lost ? ' · LOST' : ''),
+        pad2(Math.round(brg) % 360) + '\u00b0 ' + rng.toFixed(1)
+      ];
+      var right = p.x < self.cx;
+      self.drawTag(p.x + (right ? 18 : -18), p.y - 17, lines, !right, color, dim,
+        p.x + (right ? hh + 1 : -hh - 1), p.y - hh - 1);
 
       ctx.restore();
     });
@@ -470,7 +465,7 @@
     var ctx = this.ctx;
     ctx.save();
     ctx.globalAlpha = (alpha == null ? 1 : alpha) * 0.92;
-    ctx.font = '8.5px ' + MONO;
+    ctx.font = (8.5 * SCALE).toFixed(1) + 'px ' + MONO;
     var padX = 4, lh = 10.5, wMax = 0;
     lines.forEach(function (l) { wMax = Math.max(wMax, ctx.measureText(l).width); });
     var bw = wMax + padX * 2, bh = lines.length * lh + 3;
@@ -537,7 +532,7 @@
       var rr = self.R * km / self.rangeKm;
       var a = 138 * D2R;
       var x = self.cx + Math.sin(a) * rr, y = self.cy - Math.cos(a) * rr;
-      ctx.font = '8.5px ' + SANS;
+      ctx.font = (8.5 * SCALE).toFixed(1) + 'px ' + SANS;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       var tw = ctx.measureText(text).width;
@@ -560,8 +555,6 @@
     var sel = opts.sel || null;
     var aim = opts.aim || null;
     var tracks = view.tracks || [];
-    var wpn = (frozen && frozen.w) ? frozen.w : (sim.weapon || null);
-    var nowT = frozen ? frozen.t : sim.t;
 
     function px(x, y) { return self.project(azOfXY(x, y), Math.sqrt(x * x + y * y)); }
     function blastPx() { return Math.max(4, self.R * w.blastKm / self.rangeKm); }
@@ -603,7 +596,7 @@
         ctx.setLineDash([2, 2]);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.font = '8px ' + SANS;
+        ctx.font = (8 * SCALE).toFixed(1) + 'px ' + SANS;
         ctx.fillStyle = 'rgba(255,214,150,0.88)';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
@@ -633,40 +626,130 @@
       ctx.restore();
     }
 
-    /* 飞行中的弹丸：一小段尾迹 + 亮头 */
-    var shots = (wpn && wpn.shots) || [];
-    shots.forEach(function (s) {
-      var pr = (nowT - s.t0) / s.tf;
-      if (pr < 0) pr = 0;
-      if (pr > 1) pr = 1;
-      var p = px(s.x1 * pr, s.y1 * pr);
-      var from = px(s.x1 * pr * 0.82, s.y1 * pr * 0.82);
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255,196,106,0.55)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,238,205,0.95)';
-      ctx.beginPath(); ctx.arc(p.x, p.y, 2.1, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    });
+    /* 弹丸与炸点一律不上屏：屏是"看"的，打没打中由指挥仪的射效灯板说。 */
+  };
 
-    /* 爆炸：扩开 + 渐隐 */
-    var fx = (wpn && wpn.fx) || [];
-    fx.forEach(function (f) {
-      var age = nowT - f.t0;
-      if (age < 0 || age > f.life) return;
-      var k = age / f.life;
-      var p = px(f.x, f.y);
+  /* --------------------------------------------------------------------------
+   * 导弹那一路：制导扇区、锁定框、交会点。
+   *
+   * 和炮战一样，弹体不上屏 —— 屏上只该有"天线照着哪儿"、"咬着谁"、
+   * "还有几秒见分晓"这三件事。结果仍然交给射效灯板。
+   * ------------------------------------------------------------------------ */
+  Scope.prototype.drawSam = function (sim, view, frozen, opts) {
+    var w = frozen ? (view.w || null) : sim.weapon;
+    if (!w || w.kind !== 'sam') return;
+    var ctx = this.ctx, self = this;
+    var nowT = frozen ? view.t : sim.t;
+    var st = frozen ? ((view.w && view.w.sam) || null) : {
+      lockId: sim.lock ? sim.lock.id : null,
+      az: sim.lock ? sim.lock.az : null,
+      err: sim.lock ? sim.lock.err : null,
+      lost: sim.samStats ? sim.samStats.lostT : 0,
+      hold: sim.samStats ? sim.samStats.hold : 0
+    };
+    var bwDeg = w.beamWidth || 4;
+    var bw = bwDeg * D2R;
+    var locked = st && st.lockId != null && st.az != null;
+    var held = locked && st.err != null && Math.abs(st.err) <= bwDeg;
+
+    /* --- 制导扇区：天线指着的那一片天空 ---------------------------------- */
+    if (locked) {
+      var a0 = st.az * D2R - Math.PI / 2 - bw;
+      var a1 = st.az * D2R - Math.PI / 2 + bw;
+      var r0 = this.R * Math.min(1, (w.nearKm || 0) / this.rangeKm);
+      var r1 = this.R;
       ctx.save();
-      ctx.globalAlpha = (1 - k) * 0.9;
-      ctx.strokeStyle = f.hit ? 'rgba(255,120,90,0.95)' : 'rgba(255,200,130,0.9)';
-      ctx.lineWidth = 2 - k;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, blastPx() * (0.6 + k * 1.1), 0, Math.PI * 2);
+      ctx.arc(this.cx, this.cy, r1, a0, a1);
+      ctx.arc(this.cx, this.cy, r0, a1, a0, true);
+      ctx.closePath();
+      ctx.fillStyle = held ? 'rgba(255,196,106,0.14)' : 'rgba(255,120,96,0.12)';
+      ctx.fill();
+      ctx.strokeStyle = held ? 'rgba(255,200,120,0.70)' : 'rgba(255,120,96,0.60)';
+      ctx.lineWidth = 1;
       ctx.stroke();
-      ctx.globalAlpha = (1 - k) * 0.35;
-      ctx.fillStyle = f.hit ? 'rgba(255,120,90,0.55)' : 'rgba(255,200,130,0.55)';
-      ctx.beginPath(); ctx.arc(p.x, p.y, blastPx() * 0.5, 0, Math.PI * 2); ctx.fill();
+
+      /* 天线轴线：从中心一直拉到屏边 */
+      var ax = this.cx + Math.sin(st.az * D2R) * r1;
+      var ay = this.cy - Math.cos(st.az * D2R) * r1;
+      ctx.beginPath();
+      ctx.moveTo(this.cx, this.cy);
+      ctx.lineTo(ax, ay);
+      ctx.strokeStyle = held ? 'rgba(255,214,150,0.5)' : 'rgba(255,120,96,0.42)';
+      ctx.setLineDash([3, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      /* 扇区外沿标注：照射方位 + 偏差 */
+      var lab = '照射 ' + pad3n(Math.round(st.az) % 360) + '°  ' +
+        (st.err == null ? '——' : (st.err > 0 ? '+' : '') + st.err.toFixed(1) + '°');
+      ctx.font = (8.5 * SCALE).toFixed(1) + 'px ' + SANS;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var lx = this.cx + Math.sin(st.az * D2R) * (r1 - 14);
+      var ly = this.cy - Math.cos(st.az * D2R) * (r1 - 14);
+      var tw2 = ctx.measureText(lab).width;
+      ctx.fillStyle = 'rgba(3,8,7,0.85)';
+      ctx.fillRect(lx - tw2 / 2 - 4, ly - 7, tw2 + 8, 14);
+      ctx.fillStyle = held ? 'rgba(255,214,150,0.95)' : 'rgba(255,140,110,0.95)';
+      ctx.fillText(lab, lx, ly);
+      ctx.restore();
+    }
+
+    /* --- 锁定框：四角括住那条被咬住的航迹 -------------------------------- */
+    var tr = null;
+    (view.tracks || []).forEach(function (t) { if (st && t.id === st.lockId) tr = t; });
+    if (tr && tr.x != null) {
+      var p = this.project(azOfXY(tr.x, tr.y), Math.sqrt(tr.x * tr.x + tr.y * tr.y));
+      var s = 9 * SCALE;
+      ctx.save();
+      ctx.strokeStyle = held ? 'rgba(255,222,160,0.95)' : 'rgba(255,130,100,0.9)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+        ctx.moveTo(p.x + c[0] * s, p.y + c[1] * (s - 4));
+        ctx.lineTo(p.x + c[0] * s, p.y + c[1] * s);
+        ctx.lineTo(p.x + c[0] * (s - 4), p.y + c[1] * s);
+      });
+      ctx.stroke();
+      if (!held && st.lost > 0) {
+        ctx.font = (8 * SCALE).toFixed(1) + 'px ' + SANS;
+        ctx.fillStyle = 'rgba(255,130,100,0.95)';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('丢照 ' + st.lost.toFixed(1) + 's', p.x + s + 3, p.y - s + 2);
+      }
+      ctx.restore();
+    }
+
+    /* --- 交会点：弹在飞，屏上只有"预计在哪儿、还剩几秒" ------------------ */
+    (w.shots || []).forEach(function (s) {
+      var left = s.t0 + s.tf - nowT;
+      if (left <= 0 || s.aimX == null) return;
+      var q = self.project(azOfXY(s.aimX, s.aimY), Math.sqrt(s.aimX * s.aimX + s.aimY * s.aimY));
+      var r = Math.max(4, self.R * w.blastKm / self.rangeKm);
+      var good = held;
+      ctx.save();
+      ctx.strokeStyle = good ? 'rgba(255,214,150,0.85)' : 'rgba(255,130,100,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(q.x - 5, q.y); ctx.lineTo(q.x + 5, q.y);
+      ctx.moveTo(q.x, q.y - 5); ctx.lineTo(q.x, q.y + 5);
+      ctx.stroke();
+      var txt = 'M' + (s.id || '').replace(/^M/, '') + ' · ' + Math.ceil(left) + 's';
+      ctx.font = (8 * SCALE).toFixed(1) + 'px ' + MONO;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var tw = ctx.measureText(txt).width;
+      /* 标签压在十字下方：航迹数据块在上偏右，这样两块不会打架 */
+      var lx = q.x, ly = q.y + r + 9;
+      ctx.fillStyle = 'rgba(3,8,7,0.82)';
+      ctx.fillRect(lx - tw / 2 - 3, ly - 6, tw + 6, 12);
+      ctx.fillStyle = good ? 'rgba(255,214,150,0.92)' : 'rgba(255,140,110,0.92)';
+      ctx.fillText(txt, lx, ly);
       ctx.restore();
     });
   };
@@ -701,7 +784,7 @@
       var brg = (Math.atan2(dx, -dy) / D2R + 360) % 360;
       var kmv = rr / this.R * this.rangeKm;
       var txt = pad3n(Math.round(brg) % 360) + '° · ' + kmv.toFixed(1) + ' 公里';
-      ctx.font = '9px ' + SANS;
+      ctx.font = (9 * SCALE).toFixed(1) + 'px ' + SANS;
       var w = ctx.measureText(txt).width;
       var bx2 = mx + 13, by2 = my + 12;
       if (this.w - bx2 < w + 16) bx2 = mx - w - 22;
@@ -735,7 +818,7 @@
       }
 
       var cmd = hit.iff ? '起批 · 友军' : '起批';
-      ctx.font = '10px ' + SANS;
+      ctx.font = (10 * SCALE).toFixed(1) + 'px ' + SANS;
       var tw = ctx.measureText(cmd).width;
       var bx = mx + 14, by = my - 22;
       if (bx + tw + 14 > this.w) bx = mx - tw - 28;
@@ -761,7 +844,7 @@
     var topY = cy - R * 0.86, botY = cy + R * 0.80;
     var topX = R * 0.42, botX = R * 0.48;
     ctx.save();
-    ctx.font = '9px ' + SANS;
+    ctx.font = (9 * SCALE).toFixed(1) + 'px ' + SANS;
     ctx.textBaseline = 'middle';
 
     /* 左上：实时 / 回放 */

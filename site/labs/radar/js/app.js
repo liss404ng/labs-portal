@@ -11,6 +11,8 @@
   var C = root.RADAR_CORE;
   var $ = C.$, clamp = C.clamp, esc = C.esc;
 
+  function wrap180(a) { return ((a + 180) % 360 + 360) % 360 - 180; }
+
   var LEVELS = root.RADAR_LEVELS;
   var Sim = root.RADAR_SIM.Sim;
   var Scope = root.RADAR_SCOPE;
@@ -24,6 +26,7 @@
     hit: null,           /* 鼠标下的可起批回波 */
     sel: null,           /* 攻击关：选中的航迹 id（指挥仪交火对象） */
     aim: null,           /* 攻击关：装定的瞄准点（世界坐标） */
+    beamBaseAz: 0,       /* 导弹关：锁定时天线的方位 —— 手轮指针的零点 */
     last: 0,
     hudAt: 0,
     trackSig: '',
@@ -48,12 +51,21 @@
     el.trkEmpty = $('trk-empty');
     el.needle = $('dial-needle');
     el.tube = $('tube');
+    el.asc = $('ascope');
+    el.ascPeak = $('asc-peak');
+    el.ascRng = $('asc-rng');
+    el.ascCtx = el.asc ? el.asc.getContext('2d') : null;
 
     var bad = root.RADAR_LEVELS_VALIDATE ? root.RADAR_LEVELS_VALIDATE() : [];
     if (bad.length) console.warn('[radar] 关卡数据有问题：', bad);
 
     S.scope = new Scope(el.canvas);
     fitScale();
+    /* 字号调大时（--fs > 1.25）给版面加一个标记：航迹行改成两行排，别硬挤 */
+    try {
+      var fsq = parseFloat(getComputedStyle(root.document.documentElement).getPropertyValue('--fs')) || 1;
+      if (fsq > 1.25) root.document.body.classList.add('big-text');
+    } catch (e) {}
     root.addEventListener('resize', fitScale, { passive: true });
     setupKnob();
     setupBrightness();
@@ -66,26 +78,88 @@
     if (root.location.hash === '#skipguide') {
       try { root.localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {}
     }
-    if (!guideSeen()) showLayer('layer-guide');
+    if (!guideSeen()) {
+      showLayer('layer-guide');
+      /* 头一次来：先看上手层，简报等上手层关掉再弹 */
+      if (S.briefOpen) {
+        S.briefOpen = false;
+        hideLayer('layer-brief');
+        S.briefPending = LEVELS[S.lv];
+      }
+    }
 
     /* 调试钩子：只在 ?dev=1 时挂，平时不占全局 */
     if (/[?&]dev=1\b/.test(root.location.search)) {
       root.RADAR = {
         S: S, el: el,
+        closeBrief: closeBrief, openBrief: openBrief,
         draw: function () {
           S.scope.draw(S.sim, { hover: S.hover, hit: S.hit, frozen: S.frozen, sel: S.sel, aim: S.aim });
+          renderAsc(S.sim, S.frozen);
         },
         /* 无头截图里 requestAnimationFrame 不一定跑得起来，手动刷一遍面板 */
         sync: function () {
-          updateHud(); renderTracks(); renderGun(S.sim, S.frozen || null); syncWingLamps();
+          updateHud(); renderTracks(); renderGun(S.sim, S.frozen || null); syncWingLamps(); renderAsc(S.sim, S.frozen);
+        },
+        /* 截图脚本用：按 30Hz 把模拟推进 secs 秒，顺带清改跟队列 */
+        advance: function (secs) {
+          var dt = 1 / 30, n = Math.max(0, Math.round(secs / dt));
+          for (var i = 0; i < n; i++) { S.sim.step(dt); drainReassoc(); }
+        },
+        /* 截图脚本用：挨个试屏上的回波，第一个起得上的就起批 */
+        markBlip: function () {
+          var list = S.sim.blips, i, r;
+          for (i = 0; i < list.length; i++) {
+            r = S.sim.tryMark(list[i].x, list[i].y);
+            if (r && r.ok) return r.track.id;
+          }
+          return null;
+        },
+        lastWhy: function () {
+          var l = S.sim.blips[0];
+          return l ? S.sim.tryMark(l.x, l.y).why : 'empty';
+        },
+        judge: function (id, cls) { return S.sim.classify(id, cls); },
+        /* 导弹关截图/调试：锁定第一条（或指定）航迹 */
+        lock: function (id) {
+          var tr = S.sim.tracks.filter(function (t) {
+            return id ? t.id === id : (t.cls === 'foe' || t.state === 'live');
+          })[0];
+          if (!tr) return 'notrack';
+          S.sel = tr.id;
+          var r = S.sim.lockOn(tr);
+          if (r.ok) { S.beamBaseAz = S.sim.lock.az; updateHud(); return tr.id; }
+          return r.why;
+        },
+        /* 截图用：把天线拧到目标真方位上 */
+        aim: function () {
+          if (!S.sim.lock) return 'nolock';
+          var tr = S.sim.tracks.filter(function (t) { return t.id === S.sim.lock.id; })[0];
+          var e = tr && S.sim.entityOf(tr.entId);
+          if (!e) return 'noent';
+          var az = ((Math.atan2(e.x, e.y) * 180 / Math.PI) % 360 + 360) % 360;
+          var d = ((az - S.sim.lock.az + 540) % 360) - 180;
+          S.sim.turnBeam(d);
+          return S.sim.lock.az;
+        },
+        beam: function (deg) { turnBeam(deg); return S.sim.lock ? S.sim.lock.az : null; },
+        fire: function () {
+          fireGun();
+          var w = S.sim.weapon;
+          return w ? { shots: w.shots.length, last: w.last } : null;
+        },
+        ticks: function (n) {   /* 推进 n 个 1/30 秒，顺带刷面板 */
+          for (var i = 0; i < n; i++) { S.sim.step(1 / 30); }
+          updateHud(); renderTracks();
+          return S.sim.t;
         }
       };
     }
   }
 
-  /* 整机按设计尺寸 1700×900 等比缩放到窗口里；手机上退回流式排版 */
+  /* 整机按设计尺寸 1700×980 等比缩放到窗口里；手机上退回流式排版 */
   function fitScale() {
-    var W = 1700 + 28, H = 900 + 28;
+    var W = 1700 + 28, H = 980 + 28;
     var k = Math.min(1.45, root.innerWidth / W, root.innerHeight / H);
     if (root.innerWidth <= 980) k = 1;
     root.document.documentElement.style.setProperty('--k', k.toFixed(4));
@@ -103,6 +177,7 @@
     S.logSig = '';
     S.sel = null;
     S.aim = null;
+    S.beamBaseAz = 0;
     S.fireSig = '';
 
     var sim = new Sim(lv);
@@ -150,9 +225,15 @@
     resetFireWing(lv);
 
     hideLayer('layer-end');
-    sim.running = true;
+    /* 任务简报：先讲这一关要干什么，关了简报波束才转 */
+    var skipB = skipBrief();
+    sim.running = !!skipB;
     sim.say('波束启动 · ' + lv.code + ' ' + lv.title, 'ok');
-    setRunLabel(true);
+    setRunLabel(!!skipB);
+    if (!skipB) {
+      if ($('layer-guide') && !$('layer-guide').hidden) S.briefPending = lv;
+      else openBrief(lv);
+    }
     S.faSeen = 0;
     S.faWarnUntil = 0;
 
@@ -183,10 +264,178 @@
     }
     var fr = $('fire-reload');
     if (fr) fr.style.width = '0%';
+    S.shownSpent = -1;
     renderFeed(hasGun ? lv.weapon.ammo : 0, hasGun ? lv.weapon.ammo : 0, hasGun);
     var note = $('fire-note');
-    if (note) note.innerHTML = hasGun ? '判敌 → 压钮<br>四发弹' : '本机<br>未装炮位';
+    if (note) note.innerHTML = hasGun ? '判敌 → 压钮<br>四发弹位' : '本机<br>未装炮位';
     syncWingLamps();
+  }
+
+  /* ---------------------------------------------------------------- 回波指示器（A 型显示器） */
+
+  var asc = { n: 200, bins: null, sig: null, W: 0, H: 0, peak: '', rng: '' };
+
+  function angDiff(a, b) {
+    return ((a - b) % 360 + 540) % 360 - 180;
+  }
+
+  function ascResize() {
+    var o = el.asc;
+    if (!o) return false;
+    var w = o.clientWidth, h = o.clientHeight;
+    if (!w || !h) return false;
+    var dpr = Math.min(2, root.devicePixelRatio || 1);
+    var ww = Math.round(w * dpr), hh = Math.round(h * dpr);
+    if (o.width !== ww) o.width = ww;
+    if (o.height !== hh) o.height = hh;
+    asc.W = ww; asc.H = hh; asc.dpr = dpr;
+    return true;
+  }
+
+  /* 只画「波束此刻正在扫到的那一小段方位」上的回波 —— 这就是 A 型显示器的脾气：
+     屏上是一条随时间（距离）起伏的幅度线，波束转到目标上才鼓一下，转开就靠余辉慢慢落下去。
+     幅度轴：−2 dB 贴底、18 dB 顶格；门限那条虚线就是「这一下会不会亮」的分界。 */
+  function renderAsc(sim, snap) {
+    var ctx = el.ascCtx;
+    if (!ctx) return;
+    ascResize();
+    var dpr = asc.dpr || 1, W = (asc.W || 0) / dpr, H = (asc.H || 0) / dpr;
+    if (!W || !H) return;
+
+    var n = asc.n, rangeKm = (snap && snap.rangeKm) || sim.rangeKm || 40;
+    var beam = snap ? snap.beamAz : sim.beamAz;
+    var thr = (snap && snap.thr != null) ? snap.thr : sim.threshold;
+    var list = snap ? snap.blips : sim.blips;
+    var bins = asc.bins, sig = asc.sig;
+    if (!bins || bins.length !== n) bins = asc.bins = new Float32Array(n);
+    if (!sig || sig.length !== n) sig = asc.sig = new Float32Array(n);
+
+    var d, i, b, t, bin;
+    if (snap) {
+      bins.fill(0); sig.fill(0);   /* 回放：按那一圈的快照重画，不做余辉累加 */
+    } else {
+      for (d = 0; d < n; d++) { bins[d] *= .93; sig[d] *= .93; }
+    }
+
+    for (i = 0; i < list.length; i++) {
+      b = list[i];
+      if (b.snr == null || b.az == null) continue;
+      if (Math.abs(angDiff(b.az, beam)) > 2.5) continue;
+      bin = Math.round((b.r / rangeKm) * (n - 1));
+      if (bin < 0) bin = 0; else if (bin >= n) bin = n - 1;
+      t = (b.snr + 2) / 20;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      if (t > bins[bin]) bins[bin] = t;
+      if (t > sig[bin]) sig[bin] = t;
+    }
+
+    /* 接收机噪声：每帧重掷，门限压得越低，这条线抖得越高（和杂物曲线同源） */
+    if (!snap) {
+      var nz = (12 - thr) / 16;
+      if (nz < 0) nz = 0; else if (nz > 1) nz = 1;
+      nz *= .17;
+      for (d = 0; d < n; d++) {
+        var r = Math.random() * nz;
+        if (r > bins[d]) bins[d] = r;
+      }
+    }
+
+    var padL = 2, padR = 2, padT = 4, padB = 6;
+    var pw = W - padL - padR, ph = H - padT - padB;
+    if (pw <= 10 || ph <= 10) return;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    var X = function (km) { return padL + (km / rangeKm) * pw; };
+    var Y = function (v) { return padT + ph - v * ph; };
+
+    /* 距离刻度：每 10 公里一根竖线，底下标数字 */
+    ctx.font = '500 7.5px "IBM Plex Mono", "Cascadia Mono", Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    var step = rangeKm / 4;
+    for (var k = 0; k <= 4; k++) {
+      var km = k * step, x = X(km);
+      ctx.strokeStyle = 'rgba(150,220,160,.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(x) + .5, padT);
+      ctx.lineTo(Math.round(x) + .5, padT + ph);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(170,230,180,.55)';
+      ctx.fillText(String(Math.round(km)), Math.min(W - 6, Math.max(6, x)), padT + ph + 1);
+    }
+
+    /* 基线 */
+    ctx.strokeStyle = 'rgba(150,220,160,.42)';
+    ctx.beginPath();
+    ctx.moveTo(padL, padT + ph + .5);
+    ctx.lineTo(padL + pw, padT + ph + .5);
+    ctx.stroke();
+
+    /* 门限虚线 */
+    var ty = Y(Math.max(0, Math.min(1, (thr + 2) / 20)));
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = 'rgba(232,180,120,.5)';
+    ctx.beginPath();
+    ctx.moveTo(padL, Math.round(ty) + .5);
+    ctx.lineTo(padL + pw, Math.round(ty) + .5);
+    ctx.stroke();
+    ctx.restore();
+
+    /* 回波：一条被噪声顶得发抖的细线 —— 真机 A 型显示器只画这一条轨迹。
+       过门限的那一段再补一层更亮的描边，不做粗块。 */
+    var colX = function (jj) { return padL + (jj / (n - 1)) * pw; };
+    var colY = function (v) { return padT + ph - v * ph; };
+
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    /* 底迹：整条轨迹，暗一点 */
+    ctx.beginPath();
+    ctx.moveTo(colX(0), colY(bins[0]));
+    for (i = 1; i < n; i++) ctx.lineTo(colX(i), colY(bins[i]));
+    ctx.strokeStyle = 'rgba(118,196,138,.5)';
+    ctx.lineWidth = .9;
+    ctx.shadowColor = 'rgba(110,200,130,.35)';
+    ctx.shadowBlur = 2;
+    ctx.stroke();
+
+    /* 过门限的连续段：细亮描边 + 光晕 */
+    ctx.strokeStyle = 'rgba(190,255,205,.95)';
+    ctx.lineWidth = 1.1;
+    ctx.shadowColor = 'rgba(130,255,170,.85)';
+    ctx.shadowBlur = 5;
+    var run = false;
+    ctx.beginPath();
+    for (i = 0; i < n; i++) {
+      if ((bins[i] * 20 - 2) >= thr) {
+        if (!run) { ctx.moveTo(colX(i), colY(bins[i])); run = true; }
+        else ctx.lineTo(colX(i), colY(bins[i]));
+      } else if (run) {
+        ctx.lineTo(colX(i - 1), colY(bins[i - 1]));
+        ctx.stroke();
+        ctx.beginPath();
+        run = false;
+      }
+    }
+    if (run) { ctx.lineTo(colX(n - 1), colY(bins[n - 1])); ctx.stroke(); }
+    ctx.restore();
+
+    /* 读数取「信号」那道迹，不把噪声算成峰值 */
+    var peakV = 0, peakI = -1;
+    for (i = 0; i < n; i++) { if (sig[i] > peakV) { peakV = sig[i]; peakI = i; } }
+
+    /* 读数：峰值 dB 与它落在哪个距离上 */
+    var pk = peakV > .02 ? (peakV * 20 - 2) : null;
+    var pr = peakI >= 0 ? (peakI / (n - 1)) * rangeKm : null;
+    var pkTxt = pk == null ? '—' : pk.toFixed(1);
+    var rgTxt = pr == null ? '—' : pr.toFixed(1) + ' 公里';
+    if (pkTxt !== asc.peak && el.ascPeak) { el.ascPeak.textContent = pkTxt; asc.peak = pkTxt; }
+    if (rgTxt !== asc.rng && el.ascRng) { el.ascRng.textContent = rgTxt; asc.rng = rgTxt; }
   }
 
   /* ---------------------------------------------------------------- 主循环 */
@@ -199,6 +448,7 @@
     drainReassoc();
 
     S.scope.draw(S.sim, { frozen: S.frozen, hover: S.hover, hit: S.hit, sel: S.sel, aim: S.aim });
+    renderAsc(S.sim, S.frozen);
 
     var az = S.frozen ? S.frozen.beamAz : S.sim.beamAz;
     if (el.needle) el.needle.style.transform = 'rotate(' + az.toFixed(1) + 'deg)';
@@ -216,10 +466,19 @@
     var pct = (cov && cov.in > 2 && cov.corr > 0) ? Math.round((cov.ratio || 0) * 100) : -1;
     $('m-cov').textContent = pct < 0 ? '—' : pct + '%';
     $('m-cov-bar').style.width = (pct < 0 ? 0 : pct) + '%';
+    var gcv = $('gun-cov');
+    if (gcv) gcv.textContent = pct < 0 ? '—' : pct + '%';
     $('m-fa').textContent = snap ? snap.stats.fa : sim.stats.fa;
     $('m-tracks').textContent = (snap ? snap.tracks : sim.tracks).filter(function (t) {
       return t.state !== 'false';
     }).length;
+    /* 攻击关的读数格：击落 / 漏放 / 用弹，跟面板上的战绩同一份数 */
+    var wst = sim.weaponStats();
+    if (wst) {
+      $('w-kills').textContent = wst.kills;
+      $('w-leaked').textContent = wst.leaked;
+      $('w-fired').textContent = wst.fired;
+    }
     $('m-sweep').textContent = ('00' + ((snap ? snap.k : sim.sweepIdx) % 1000)).slice(-3);
     $('m-clock-o').textContent = mmss(snap ? snap.t : sim.t);
     $('m-thr-o').textContent = (snap && snap.thr != null ? snap.thr : sim.avgThreshold()).toFixed(1);
@@ -334,16 +593,26 @@
     var rb = $('gun-reload');
     if (rb) rb.style.width = (pr * 100).toFixed(1) + '%';
 
-    /* 击发台：机械余弹窗与转轮跟弹量走 */
+    /* 击发台：弹位键与机械余弹窗跟弹量走 */
     renderFeed(ws.ammo, ws.ammo0, true);
     var fr = $('fire-reload');
-    if (fr) fr.style.width = (pr * 100).toFixed(1) + '%';
+    if (fr) {
+      fr.style.width = (pr * 100).toFixed(1) + '%';
+      var fbar = fr.parentNode;
+      if (fbar) fbar.classList.toggle('is-loading', ws.reloading > 0);
+    }
 
-    /* 开炮链三灯：跟踪 → 诸元 → 授权 */
+    /* 开炮链三灯：跟踪 → 诸元 → 授权（导弹关是 锁定 → 照射 → 授权） */
     var gateAll = sim.gunReady(snap ? null : tr);
     var linked = !!tr && tr.state === 'live';
     var solved = linked && gateAll.why !== 'nosol';
     var armed = !!gateAll.ok;
+    if (w && w.kind === 'sam') {
+      var onLockNow = !!sim.lock && !!tr && sim.lock.id === tr.id;
+      var heldNow2 = onLockNow && sim.lock.err != null && Math.abs(sim.lock.err) <= (w.beamWidth || 4);
+      linked = onLockNow;
+      solved = heldNow2;
+    }
     setLamp('ch-lock', linked);
     setLamp('ch-solv', solved);
     setLamp('ch-arm', armed);
@@ -362,7 +631,10 @@
             gate.why === 'gone' ? '航迹已结束' :
                 gate.why === 'notfoe' ? '未判敌不能开火' :
                   gate.why === 'nosol' ? '诸元未解出（再等两扫）' :
-                    gate.why === 'noammo' ? '弹尽' :
+                    gate.why === 'nolock' ? '先锁定目标（L 键）' :
+                      gate.why === 'busy' ? '制导通道占满' :
+                        gate.why === 'tooclose' ? '目标压进近界，引信解不开' :
+                  gate.why === 'noammo' ? '弹尽' :
                   gate.why === 'reload' ? '装填 ' + Math.max(0, gate.left).toFixed(1) + ' 秒' :
                     gate.why === 'outrange' ? '包线外 ' + gate.d.toFixed(1) + ' 公里' :
                       '待命';
@@ -370,7 +642,7 @@
 
       var stateEl = $('fire-state');
       if (stateEl) {
-        var stTxt = '击发：' + why;
+        var stTxt = (w && w.kind === 'sam' ? '发射：' : '击发：') + why;
         if (stateEl.textContent !== stTxt) stateEl.textContent = stTxt;
         stateEl.classList.toggle('is-hot', !btn.disabled);
       }
@@ -380,6 +652,155 @@
     $('gun-fired').textContent = ws.fired;
     $('gun-leaked').textContent = ws.leaked;
     $('gun-fa').textContent = snap ? snap.stats.fa : sim.stats.fa;
+
+    /* 射效灯板：弹丸一律不上屏，飞行中数秒，落点见分晓 */
+    var gFly = $('gh-fly'), gHit = $('gh-hit'), gMiss = $('gh-miss'), gTxt = $('gun-hit');
+    if (st && gFly && gHit && gMiss && gTxt) {
+      var baseT = snap ? snap.t : sim.t;
+      var flyLeft = null, flew = 0;
+      (st.shots || []).forEach(function (s) {
+        var left = (s.t0 + s.tf) - baseT;
+        if (left > 0) { flew++; if (flyLeft === null || left < flyLeft) flyLeft = left; }
+      });
+      var lastR = st.last || null;
+      var setL = function (el, k) { el.className = 'gun-lamp' + (k ? ' ' + k : ''); };
+      var isSamLamp = !!w && w.kind === 'sam';
+      var tcls = 'guns-t', txt;
+      if (flew > 0) {
+        setL(gFly, 'wait'); setL(gHit, ''); setL(gMiss, '');
+        txt = (isSamLamp ? '导弹在飞 · ' + Math.ceil(Math.max(0, flyLeft)) + ' 秒后交会'
+          : '弹丸飞行 · 还剩 ' + Math.max(0, flyLeft).toFixed(1) + ' 秒');
+        tcls = 'guns-t wait';
+      } else if (lastR) {
+        setL(gFly, '');
+        if (lastR.hit) {
+          setL(gHit, 'on'); setL(gMiss, '');
+          txt = (lastR.id ? lastR.id + ' 击落' : '击落') + ' · ' +
+            (lastR.dist != null && lastR.dist < 0.05 ? '直击' :
+              '末段偏差 ' + (lastR.dist != null ? lastR.dist.toFixed(2) : '—') + ' 公里');
+          tcls = 'guns-t hit';
+        } else {
+          setL(gHit, ''); setL(gMiss, 'bad');
+          txt = lastR.why === 'lost' ? '制导中断 —— 目标飞出了照射扇区'
+            : '未中 · 末段偏差 ' + (lastR.dist != null ? lastR.dist.toFixed(2) : '—') + ' 公里';
+          tcls = 'guns-t bad';
+        }
+      } else {
+        setL(gFly, ''); setL(gHit, ''); setL(gMiss, '');
+        txt = isSamLamp ? '待发射 · 锁定后屏上出扇区'
+          : '待击发 · 每发飞行 ' + w.tFlight.toFixed(0) + ' 秒';
+      }
+      if (gTxt.className !== tcls) gTxt.className = tcls;
+      if (gTxt.textContent !== txt) gTxt.textContent = txt;
+    }
+
+    /* ---------------------------------------------------------------- 导弹那一路
+       锁定、照射方位、偏差、通道、丢照 —— 全在面板上，屏面只留扇区和锁定框。 */
+    var samBox = $('mod-sam');
+    if (samBox) {
+      var isSam = !!w && w.kind === 'sam';
+      samBox.hidden = !isSam;
+      if (isSam) {
+        var sam = snap ? ((snap.w && snap.w.sam) || null) : {
+          lockId: sim.lock ? sim.lock.id : null,
+          az: sim.lock ? sim.lock.az : null,
+          err: sim.lock ? sim.lock.err : null,
+          lost: sim.samStats ? sim.samStats.lostT : 0,
+          hold: sim.samStats ? sim.samStats.hold : 0
+        };
+        var onLock = !!sam && sam.lockId != null;
+        var bw = w.beamWidth || 4;
+
+        var lk = $('sam-lock');
+        if (lk) {
+          var lkTxt = onLock ? sam.lockId : '未锁';
+          if (lk.textContent !== lkTxt) lk.textContent = lkTxt;
+          lk.className = 'sam-v' + (onLock ? ' is-on' : '');
+        }
+        var azEl = $('sam-az');
+        if (azEl) azEl.textContent = onLock && sam.az != null ? ('00' + (Math.round(sam.az) % 360)).slice(-3) + '°' : '—';
+        var errEl = $('sam-err');
+        if (errEl) {
+          var errTxt = onLock && sam.err != null
+            ? (sam.err > 0 ? '+' : '') + sam.err.toFixed(1) + '°' : '—';
+          if (errEl.textContent !== errTxt) errEl.textContent = errTxt;
+          var heldNow = onLock && sam.err != null && Math.abs(sam.err) <= bw;
+          errEl.className = 'sam-v' + (onLock ? (heldNow ? ' is-hit' : ' is-bad') : '');
+        }
+        var chEl = $('sam-ch');
+        if (chEl) chEl.textContent = (st ? (st.shots || []).length : 0) + ' / ' + (w.channels || 1);
+        var lostEl = $('sam-lost');
+        if (lostEl) {
+          var lostTxt = !onLock ? '—' : (sam.lost > 0.05 ? sam.lost.toFixed(1) + ' 秒' : '照住');
+          if (lostEl.textContent !== lostTxt) lostEl.textContent = lostTxt;
+          lostEl.className = 'sam-v' + (onLock ? (sam.lost > 0.05 ? ' is-bad' : ' is-hit') : '');
+        }
+        /* 手轮指针：指的就是当前照射方位（相对上一次锁定的方位） */
+        var needle = $('bw-needle');
+        if (needle) {
+          var baseAz = S.beamBaseAz != null ? S.beamBaseAz : (sam && sam.az != null ? sam.az : 0);
+          var rel = onLock && sam.az != null ? wrap180(sam.az - baseAz) : 0;
+          needle.style.transform = 'rotate(' + clamp(rel, -90, 90).toFixed(1) + 'deg)';
+        }
+      }
+    }
+
+    /* 击发台随武器类型换装：高炮是"击发"，导弹是"发射" + 锁定键 + 照射手轮 */
+    if (w) {
+      var isSamW = w.kind === 'sam';
+      var sf = $('sam-fire');
+      if (sf) sf.hidden = !isSamW;
+
+      var sig = isSamW ? 'sam' : 'gun';
+      if (document.body.classList.contains('is-sam') !== isSamW) {
+        document.body.classList.toggle('is-sam', isSamW);
+      }
+      if (S.kindSig !== sig) {
+        S.kindSig = sig;
+        var mt = document.querySelector('#btn-fire .mush-t');
+        if (mt) mt.textContent = isSamW ? '发射' : '击发';
+        var wl = document.querySelector('#wing-fire .wing-h span');
+        if (wl) wl.textContent = isSamW ? '发射' : '击发';
+        var wru = document.querySelector('#wing-fire .wing-h i');
+        if (wru) wru.textContent = isSamW ? 'ПУСК' : 'ОГОНЬ';
+        var chl = $('ch-lock') && $('ch-lock').querySelector('span');
+        var chs = $('ch-solv') && $('ch-solv').querySelector('span');
+        var cha = $('ch-arm') && $('ch-arm').querySelector('span');
+        if (chl) chl.textContent = isSamW ? '锁定' : '跟踪';
+        if (chs) chs.textContent = isSamW ? '照射' : '诸元';
+        if (cha) cha.textContent = '授权';
+        var gh = $('mod-gun-h');
+        if (gh) gh.innerHTML = isSamW
+          ? '<i class="tag">03</i><span>导弹制导</span><em>锁定与照射</em>'
+          : '<i class="tag">03</i><span>高炮指挥仪</span><em>解算与开炮</em>';
+        var gk = $('gun-lead-k');
+        if (gk) gk.textContent = isSamW ? '交会' : '提前量';
+        var tab = $('shtab');
+        if (tab) {
+          tab.innerHTML = isSamW
+            ? '<div><dt>弹种</dt><dd>指令制导导弹</dd></div>' +
+              '<div><dt>射程</dt><dd>' + w.rangeKm + ' 公里</dd></div>' +
+              '<div><dt>迎头</dt><dd>' + (w.headOnKm || w.rangeKm) + ' 公里</dd></div>' +
+              '<div><dt>近界</dt><dd>' + w.nearKm + ' 公里</dd></div>' +
+              '<div><dt>通道</dt><dd>' + (w.channels || 1) + ' 条</dd></div>' +
+              '<div><dt>战斗部</dt><dd>' + (w.blastKm * 1000).toFixed(0) + ' 米</dd></div>'
+            : '<div><dt>弹种</dt><dd>曳光杀伤榴弹</dd></div>' +
+              '<div><dt>引信</dt><dd>触发</dd></div>' +
+              '<div><dt>初速</dt><dd>1000 米/秒</dd></div>' +
+              '<div><dt>射高</dt><dd>≤ 4000 米</dd></div>' +
+              '<div><dt>射界</dt><dd>0–85°</dd></div>' +
+              '<div><dt>弹重</dt><dd>0.9 公斤</dd></div>';
+        }
+      }
+      var lkId = $('lk-id');
+      if (lkId && isSamW) {
+        var lid = S.sim.lock ? S.sim.lock.id : (snap && snap.w && snap.w.sam ? snap.w.sam.lockId : null);
+        var lx = lid ? lid : '未锁';
+        if (lkId.textContent !== lx) lkId.textContent = lx;
+        var lb = $('btn-lock');
+        if (lb) lb.classList.toggle('is-on', !!lid);
+      }
+    }
   }
 
   /* 开炮：瞄准点 = 上一次点在屏上的位置；没有就给提前点（教学关兜底） */
@@ -394,6 +815,13 @@
     var tr = sim.tracks.filter(function (t) { return t.id === S.sel; })[0];
     var gate = sim.gunReady(tr);
     if (!gate.ok) { toast(fireWhyText(gate)); return; }
+    if (sim.weapon.kind === 'sam') {
+      /* 导弹不用在屏上点提前点：制导自己解交会，人只负责咬住和照住 */
+      var rs = sim.fire(tr, 0, 0);
+      if (rs.ok) toast('发射 —— 预计 ' + sim.weapon.tFlight.toFixed(0) + ' 秒后交会，照住别丢');
+      else toast(fireWhyText(rs));
+      return;
+    }
     var aim = S.aim;
     if (!aim && tr) {
       var lp = sim.leadOf(tr);
@@ -420,10 +848,38 @@
                 : '现在还打不了';
   }
 
-  /* 余弹机械显示：计数窗的转筒往下滚一格，转轮同时转 90°，打空的那一格变暗。
-     这是值机员唯一能"数出来"的东西 —— 比一排小灯更像真机上的弹药计数器。 */
+  /* 锁定 / 解锁：导弹关的第一下 —— 锁的是航迹，屏上那条扇区就是从这条航迹外推出来的 */
+  function toggleLock() {
+    var sim = S.sim;
+    if (!sim || !sim.weapon || sim.weapon.kind !== 'sam' || S.frozen || sim.over) return;
+    if (sim.lock) { sim.unlock(); toast('解除锁定'); return; }
+    var tr = sim.tracks.filter(function (t) { return t.id === S.sel; })[0];
+    if (!tr) { toast('先点一条航迹，再锁定'); return; }
+    var res = sim.lockOn(tr);
+    if (res.ok) {
+      S.beamBaseAz = sim.lock ? sim.lock.az : 0;
+      if (!res.already) {
+        toast('锁定 ' + tr.id + ' —— 扇区 ±' + (sim.weapon.beamWidth || 4) + '°，把它照在扇区里');
+      }
+    } else {
+      toast(res.why === 'nosol' ? '这条航迹速度解不出来，锁不住'
+        : res.why === 'gone' ? '航迹已经结束'
+          : '锁不上');
+    }
+  }
+
+  /* 照射手轮：A/D 或面板两个箭头，整度拧天线 */
+  function turnBeam(deg) {
+    var sim = S.sim;
+    if (!sim || !sim.weapon || sim.weapon.kind !== 'sam' || S.frozen || sim.over) return;
+    if (!sim.lock) { toast('先锁定一条航迹，天线才有得转'); return; }
+    sim.turnBeam(deg);
+  }
+
+  /* 弹位指示板：四个按钮式弹位键。打一发，那一格"咔哒"按到底、指示灯灭 —— 不做子弹造型，
+     真机上这就是发火线路的弹位键，值机员看陷进去几格、灭了几盏灯就知道还剩几发。 */
   function renderFeed(ammo, ammo0, on) {
-    var cnt = $('cnt'), strip = $('cnt-strip'), ring = $('dr-ring'), drum = $('drum');
+    var cnt = $('cnt'), strip = $('cnt-strip'), grid = $('mag-grid');
     if (!cnt || !strip) return;
     var max = Math.max(1, ammo0 | 0);
     var n = Math.max(0, Math.min(max, ammo | 0));
@@ -433,11 +889,18 @@
     strip.style.transform = 'translateY(' + (-spent * h).toFixed(2) + 'px)';
     cnt.classList.toggle('is-empty', !on || n <= 0);
     cnt.setAttribute('aria-label', on ? ('余弹 ' + n + ' 发') : '本关没有炮位');
-    if (ring) ring.style.transform = 'rotate(' + (-spent * 90) + 'deg)';
-    if (drum) {
-      var chs = drum.querySelectorAll('.dr-ch');
-      for (var i = 0; i < chs.length; i++) chs[i].classList.toggle('is-spent', i < spent);
+    if (!grid) return;
+    var mbs = grid.querySelectorAll('.mb');
+    for (var i = 0; i < mbs.length; i++) mbs[i].classList.toggle('is-spent', i < spent);
+    var mag = $('mag');
+    if (mag) mag.setAttribute('aria-label',
+      on ? ('弹位 ' + (max - spent) + ' 格待发，余弹 ' + n + ' 发，共 ' + max + ' 格')
+         : '本关没有炮位，弹位全空');
+    if (spent > S.shownSpent && spent > 0) {
+      var hit = mbs[Math.min(spent, mbs.length) - 1];
+      if (hit) { hit.classList.remove('is-hit'); void hit.offsetWidth; hit.classList.add('is-hit'); }
     }
+    S.shownSpent = spent;
   }
 
   function syncWingLamps() {
@@ -524,12 +987,39 @@
     $('btn-help').addEventListener('click', function () { toggleLayer('layer-help'); });
     $('btn-learn').addEventListener('click', function () { toggleLayer('layer-learn'); });
     $('btn-guide-learn').addEventListener('click', function () {
-      hideLayer('layer-guide');
+      /* 先开小课堂再关上手层：这样简报会等小课堂也关掉再弹 */
       showLayer('layer-learn');
+      hideLayer('layer-guide');
     });
     $('btn-live').addEventListener('click', clearScrub);
+    var briefOk = $('btn-brief-ok');
+    if (briefOk) briefOk.addEventListener('click', closeBrief);
     var fireBtn = $('btn-fire');
     if (fireBtn) fireBtn.addEventListener('click', fireGun);
+    var lockBtn = $('btn-lock');
+    if (lockBtn) lockBtn.addEventListener('click', toggleLock);
+
+    /* 照射手轮：点一下转 1°，按住连续转；拧的时候天线就跟着动 */
+    [['bw-l', -1], ['bw-r', 1]].forEach(function (pair) {
+      var b = $(pair[0]);
+      if (!b) return;
+      var dir = pair[1], timer = null;
+      function stop() {
+        if (timer) { clearInterval(timer); timer = null; }
+      }
+      b.addEventListener('pointerdown', function (ev) {
+        ev.preventDefault();
+        turnBeam(dir);
+        stop();
+        timer = setInterval(function () { turnBeam(dir); }, 55);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(function (e) {
+        b.addEventListener(e, stop);
+      });
+      b.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); turnBeam(dir); }
+      });
+    });
 
     /* 发射机拨杆：只是值机面上的状态，不参与评分 */
     ['sw-pwr', 'sw-fan', 'sw-ant'].forEach(function (id) {
@@ -551,12 +1041,21 @@
       b.addEventListener('click', function () { loadLevel(+b.getAttribute('data-lv')); });
     });
 
-    /* 浮层关闭 */
+    /* 浮层关闭：统一走 hideLayer，上手层顺手记“看过了”，简报挂起的也能接上 */
     Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) {
-      b.addEventListener('click', function () { b.closest('.layer').hidden = true; });
+      b.addEventListener('click', function () {
+        var l = b.closest('.layer');
+        if (!l) return;
+        if (l.id) hideLayer(l.id); else l.hidden = true;
+      });
     });
     Array.prototype.forEach.call(document.querySelectorAll('.layer'), function (l) {
-      l.addEventListener('click', function (ev) { if (ev.target === l) l.hidden = true; });
+      l.addEventListener('click', function (ev) {
+        if (ev.target !== l) return;
+        /* 简报只认「开始值班」，点空白不关，免得误触就开表 */
+        if (l.id === 'layer-brief') return;
+        if (l.id) hideLayer(l.id); else l.hidden = true;
+      });
     });
 
     /* 画布 */
@@ -688,6 +1187,15 @@
     if (ev.target && /input|textarea|select/i.test(ev.target.tagName)) return;
     var k = ev.key;
 
+    /* 简报开着的时候只认「开始」：空格 / 回车 / Esc 都是关简报 */
+    if (S.briefOpen) {
+      if (k === ' ' || k === 'Spacebar' || k === 'Enter' || k === 'Escape') {
+        ev.preventDefault();
+        closeBrief();
+      }
+      return;
+    }
+
     if (k === ' ' || k === 'Spacebar') {
       ev.preventDefault();
       /* 攻击关：空格是开火键（暂停改用 P / 按钮） */
@@ -696,6 +1204,9 @@
     }
     if (k === 'p' || k === 'P') { toggleRun(); return; }
     if (k === 'f' || k === 'F') { if (S.sim.weapon) fireGun(); return; }
+    if (k === 'l' || k === 'L') { toggleLock(); return; }
+    if (k === 'a' || k === 'A') { turnBeam(-1); return; }
+    if (k === 'd' || k === 'D') { turnBeam(1); return; }
     if (k === 'Escape') {
       var openL = document.querySelector('.layer:not([hidden])');
       if (openL && openL.id !== 'layer-end') { hideLayer(openL.id); return; }
@@ -953,6 +1464,33 @@
         val: foeAny ? '已判' : '未判',
         ok: !g.needFoe || foeAny
       });
+      /* 导弹关多两条判据：照射保持率、丢照次数 —— 命中只是最后一下，
+         前面十几秒有没有把扇区压在目标上，才是这一关要练的 */
+      if (g.sam) {
+        if (g.minHold != null) {
+          var hp = ws.holdPct == null ? 1 : ws.holdPct;
+          rows.push({
+            label: '照射保持 ≥ ' + Math.round(g.minHold * 100) + '%',
+            val: Math.round(hp * 100) + '%',
+            ok: hp >= g.minHold
+          });
+        }
+        if (g.maxLost != null) {
+          rows.push({
+            label: '制导中断 ≤ ' + g.maxLost + ' 次',
+            val: ws.lostTotal + ' 次',
+            ok: ws.lostTotal <= g.maxLost
+          });
+        }
+        if (g.noFriendFire) {
+          rows.push({
+            label: '未锁友机',
+            val: ws.friendLock ? '锁了 ' + ws.friendLock + ' 次' : '没有',
+            ok: !ws.friendLock
+          });
+        }
+      }
+
       var winW = rows.every(function (r) { return r.ok; });
       return { win: winW, rows: rows, cov: cov };
     }
@@ -1131,8 +1669,54 @@
   function guideSeen() { try { return root.localStorage.getItem(GUIDE_KEY) === '1'; } catch (e) { return true; } }
   function markGuide() { try { root.localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {} }
   function showLayer(id) { $(id).hidden = false; }
-  function hideLayer(id) { if (id === 'layer-guide') markGuide(); $(id).hidden = true; }
+  function hideLayer(id) {
+    $(id).hidden = true;
+    if (id === 'layer-guide') markGuide();
+    /* 简报被上手层挡住时挂起，等屏上最后一层关掉再弹出来 */
+    var p = S.briefPending;
+    if (p && !document.querySelector('.layer:not([hidden])')) {
+      S.briefPending = null;
+      openBrief(p);
+    }
+  }
   function toggleLayer(id) { var l = $(id); l.hidden = !l.hidden; }
+
+  /* ---------------------------------------------------------------- 任务简报 */
+  /* 每次开任务前先停下来，用白话讲清楚这一关要做什么、怎么算过；
+     简报没关之前波束不转，关掉才开始走表。 */
+  function skipBrief() { return /[?&]nobrief=1\b/.test(root.location.search); }
+
+  function openBrief(lv) {
+    if (!lv) return;
+    S.briefOpen = true;
+    $('brief-code').textContent = lv.code;
+    $('brief-kind').textContent = !lv.weapon ? '雷达值班任务'
+      : lv.weapon.kind === 'sam' ? '导弹值班任务' : '炮组值班任务';
+    $('brief-h').textContent = lv.title;
+    $('brief-lead').textContent = lv.plain || lv.brief || '';
+    var ol = $('brief-how'), i;
+    while (ol.firstChild) ol.removeChild(ol.firstChild);
+    var how = lv.how || [];
+    for (i = 0; i < how.length; i++) {
+      var li = document.createElement('li');
+      li.textContent = how[i];
+      ol.appendChild(li);
+    }
+    $('brief-goal').textContent = lv.goal || '';
+    if (S.sim) S.sim.running = false;
+    setRunLabel(false);
+    showLayer('layer-brief');
+  }
+
+  function closeBrief() {
+    if (!S.briefOpen) return;
+    S.briefOpen = false;
+    hideLayer('layer-brief');
+    if (S.sim && !S.sim.over) {
+      S.sim.running = true;
+      setRunLabel(true);
+    }
+  }
 
   var toastTimer = 0;
   function toast(text) {

@@ -269,6 +269,8 @@ console.log('\n== S04 高炮指挥仪：起批、判敌、解算提前量、开�
   ok(sim.log.some((l) => l.text.indexOf('击落') >= 0), '值班记录里有击落');
   const killedTracks = sim.tracks.filter((t) => t.state === 'killed');
   ok(killedTracks.length >= 1, '击落的航迹标为 killed（' + killedTracks.length + ' 条）');
+  ok(sim.weapon.last && sim.weapon.last.hit === true, '射效表记成"击毁"');
+  ok(sim.weapon.last && sim.weapon.last.id && sim.weapon.last.dist <= 0.55, '击毁记录带目标与弹着偏差');
   ok(!sim.entities.some((e) => e.breached), '目标没压进近界');
 
   /* 余弹：打空就报 noammo，弹量不许变负数；护盖联锁已经整段拆掉 */
@@ -327,12 +329,15 @@ console.log('\n== S04 高炮指挥仪：起批、判敌、解算提前量、开�
         s2.tracks.forEach((t) => { if (t.cls !== 'foe') s2.classify(t.id, 'foe'); });
       }
     }
-    if (firedMiss && s2.weapon.fx.length === 0 && s2.weapon.shots.length === 0 &&
+    if (firedMiss && s2.weapon.last && s2.weapon.last.hit === false &&
+      s2.weapon.shots.length === 0 &&
       s2.log.some((l) => l.text.indexOf('脱靶') >= 0)) break;
     if (s2.t > 300) break;
   }
   ok(s2.weaponStats().fired === 1, '打偏只算一发');
   ok(s2.weaponStats().kills === 0, '打偏不算击落');
+  ok(s2.weapon.last && s2.weapon.last.hit === false, '射效表记成"未中"');
+  ok(s2.weapon.last && s2.weapon.last.dist != null && s2.weapon.last.dist > 0.55, '脱靶距离大于爆破半径');
   ok(s2.log.some((l) => l.text.indexOf('脱靶') >= 0), '值班记录里写脱靶');
 
   /* 不拦截：目标一定要压进近界（否则近界判据是摆设） */
