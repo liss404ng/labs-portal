@@ -154,6 +154,13 @@
           return S.sim.t;
         }
       };
+      /* ?t=N：截图用，开场直接推进 N sim 秒再画一帧（无头浏览器里 rAF 未必跑） */
+      var tQ = /[?&]t=(\d+)/.exec(root.location.search);
+      if (tQ) {
+        root.RADAR.advance(+tQ[1]);
+        root.RADAR.sync();
+        root.RADAR.draw();
+      }
     }
   }
 
@@ -223,6 +230,11 @@
     var gunMod = $('mod-gun');
     if (gunMod) gunMod.hidden = !lv.weapon;
     resetFireWing(lv);
+
+    /* 自由演练：脚下多一条演练台 */
+    if (document.body) document.body.classList.toggle('is-free', !!lv.free);
+    var sb = $('sandbox');
+    if (sb) sb.hidden = !lv.free;
 
     hideLayer('layer-end');
     /* 任务简报：先讲这一关要干什么，关了简报波束才转 */
@@ -981,6 +993,55 @@
 
   /* ---------------------------------------------------------------- 交互 */
 
+  /* ---------------------------------------------------------------- 演练台（自由关） */
+  var WEAPON_KITS = {
+    gun: { kind: 'gun', rangeKm: 9, nearKm: 4, tFlight: 6, blastKm: 0.55, ammo: 4, reload: 5 },
+    sam: {
+      kind: 'sam', rangeKm: 18, headOnKm: 20, nearKm: 4,
+      tFlight: 10, blastKm: 0.5, ammo: 4, reload: 6, channels: 2,
+      beamWidth: 5, breakTime: 3, slew: 6, speed: 0.5
+    }
+  };
+
+  function sandboxLive() {
+    return !!(S.sim && S.sim.free && !S.frozen);
+  }
+
+  function sbSpawn(kind) {
+    if (!sandboxLive()) return;
+    var e = S.sim.spawnEntity(kind);
+    var name = kind === 'raid' ? '敌机' : kind === 'friend' ? '民航' : '干扰源';
+    S.sim.say('演练台 · 放入' + name + ' ' + e.id);
+    toast('放入' + name + ' ' + e.id);
+  }
+
+  function sbClear() {
+    if (!sandboxLive()) return;
+    S.sim.clearSandbox();
+    S.sel = null;
+    S.sim.say('演练台 · 清场');
+    toast('清场');
+  }
+
+  function sbAmmo() {
+    if (!S.sim || !S.sim.free || !S.sim.weapon) return;
+    S.sim.reloadAmmo();
+    renderFeed(S.sim.weapon.ammo, S.sim.weapon.ammo0, true);
+    toast('补弹：' + S.sim.weapon.ammo0 + ' 发');
+  }
+
+  function sbWeapon() {
+    if (!S.sim || !S.sim.free || S.frozen) return;
+    var next = (S.sim.weapon && S.sim.weapon.kind === 'sam') ? 'gun' : 'sam';
+    S.sim.weapon = S.sim.makeWeapon(WEAPON_KITS[next]);
+    S.sim.lock = null;
+    S.sim.samStats.lostT = 0;
+    S.sim.say('演练台 · 换装' + (next === 'sam' ? '防空导弹' : '高炮'));
+    resetFireWing(S.sim.level);
+    renderFeed(S.sim.weapon.ammo, S.sim.weapon.ammo0, true);
+    toast('换武器：' + (next === 'sam' ? '防空导弹 · L 锁定' : '高炮 · 空格击发'));
+  }
+
   function bind() {
     $('btn-run').addEventListener('click', toggleRun);
     $('btn-reset').addEventListener('click', function () { loadLevel(S.lv); });
@@ -1040,6 +1101,15 @@
     Array.prototype.forEach.call(document.querySelectorAll('#lvl-tabs .lv-key'), function (b) {
       b.addEventListener('click', function () { loadLevel(+b.getAttribute('data-lv')); });
     });
+
+    /* 演练台 */
+    [['sb-raid', 'raid'], ['sb-friend', 'friend'], ['sb-decoy', 'decoy']].forEach(function (p) {
+      var b = $(p[0]);
+      if (b) b.addEventListener('click', function () { sbSpawn(p[1]); });
+    });
+    if ($('sb-clear')) $('sb-clear').addEventListener('click', sbClear);
+    if ($('sb-ammo')) $('sb-ammo').addEventListener('click', sbAmmo);
+    if ($('sb-weapon')) $('sb-weapon').addEventListener('click', sbWeapon);
 
     /* 浮层关闭：统一走 hideLayer，上手层顺手记“看过了”，简报挂起的也能接上 */
     Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) {
@@ -1218,6 +1288,17 @@
     if (/^[1-9]$/.test(k)) {
       loadLevel(Math.min(+k - 1, LEVELS.length - 1));
       return;
+    }
+    if (k === '0') { loadLevel(Math.min(9, LEVELS.length - 1)); return; }
+    if (k === '-') { loadLevel(LEVELS.length - 1); return; }
+    /* 自由关的演练台 */
+    if (S.sim && S.sim.free) {
+      if (k === 'n' || k === 'N') { sbSpawn('raid'); return; }
+      if (k === 'm' || k === 'M') { sbSpawn('friend'); return; }
+      if (k === 'j' || k === 'J') { sbSpawn('decoy'); return; }
+      if (k === 'k' || k === 'K') { sbClear(); return; }
+      if (k === 'b' || k === 'B') { sbAmmo(); return; }
+      if (k === 'v' || k === 'V') { sbWeapon(); return; }
     }
     if (k === 'ArrowLeft' || k === 'ArrowRight') {
       ev.preventDefault();
@@ -1411,7 +1492,7 @@
   /* ---------------------------------------------------------------- 终局 */
 
   function checkEnd(sim) {
-    if (S.endShown) return;
+    if (S.endShown || sim.free) return;   /* 自由演练不判输赢 */
     var g = sim.level.goals;
 
     if (sim.stats.fa > g.maxFa) { finish(sim, false, '虚警超限'); return; }
@@ -1690,8 +1771,9 @@
     if (!lv) return;
     S.briefOpen = true;
     $('brief-code').textContent = lv.code;
-    $('brief-kind').textContent = !lv.weapon ? '雷达值班任务'
-      : lv.weapon.kind === 'sam' ? '导弹值班任务' : '炮组值班任务';
+    $('brief-kind').textContent = lv.free ? '自由演练'
+      : !lv.weapon ? '雷达值班任务'
+        : lv.weapon.kind === 'sam' ? '导弹值班任务' : '炮组值班任务';
     $('brief-h').textContent = lv.title;
     $('brief-lead').textContent = lv.plain || lv.brief || '';
     var ol = $('brief-how'), i;

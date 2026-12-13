@@ -365,5 +365,80 @@ console.log('\n== 回放快照语义 ==');
   ok(ids.every((k, i) => i === 0 || k === ids[i - 1] + 1), '快照 k 连续递增');
 }
 
+console.log('\n== 新关卡：杂波带 / 盲区 / 自由关 ==');
+{
+  ok(LEVELS.length === 11, '十一关都在（' + LEVELS.length + '）');
+
+  function snrAt(sim, azDeg, rKm) {
+    sim.blips = [];
+    sim.sweepBlips = [];
+    const a = (azDeg * Math.PI) / 180;
+    const e = {
+      id: 'T1', kind: 'raid', rcs: 30, iff: false, speed: 0, spawnT: 0,
+      path: [], wp: 0, live: true, exited: false, firstBlipSweep: -1, acqSweep: -1,
+      x: rKm * Math.sin(a), y: rKm * Math.cos(a)
+    };
+    sim.entities = [e];
+    sim.illuminate(e);
+    return sim.blips.length ? sim.blips[0].snr : null;
+  }
+
+  /* S08 杂波带：带内目标回波被压、噪声更密 */
+  const s08 = LEVELS.find((l) => l.id === 's08');
+  const z = s08.clutterZones[0];
+  const sim8 = new SIM.Sim(s08, {});
+  sim8.threshold = 0;
+  ok(!!sim8.zoneAt((z.az0 + z.az1) / 2, (z.r0 + z.r1) / 2), '杂波带中点落在带内');
+  ok(sim8.zoneAt(200, 20) === null, '带外不算杂波带');
+  const sIn = snrAt(sim8, (z.az0 + z.az1) / 2, 12);
+  const sOut = snrAt(sim8, 200, 12);
+  ok(sIn != null && sOut != null, '带内带外都出回波');
+  ok(sOut - sIn > 4, '带内回波更弱（' + (sOut - sIn).toFixed(1) + ' dB）');
+
+  const sim8b = new SIM.Sim(s08, {});
+  sim8b.threshold = 0;
+  sim8b.running = true;
+  let nz = 0;
+  let lastSweep = sim8b.sweepIdx;
+  for (let i = 0; i < 900; i++) {
+    sim8b.step(0.05);
+    if (sim8b.sweepIdx !== lastSweep) {   // 圈末再数，本圈的回波还没被清
+      nz += sim8b.blips.filter((b) => b.kind === 'noise' && sim8b.zoneAt(b.az, b.r)).length;
+      lastSweep = sim8b.sweepIdx;
+    }
+  }
+  ok(nz > 0, '杂波带里落下噪声斑（' + nz + '）');
+
+  /* S09 盲区：遮蔽扇区与顶空都不出回波 */
+  const s09 = LEVELS.find((l) => l.id === 's09');
+  const sim9 = new SIM.Sim(s09, {});
+  sim9.threshold = 0;
+  ok(snrAt(sim9, 60, 20) === null, '遮蔽扇区里不出回波');
+  ok(snrAt(sim9, 120, 20) != null, '扇区外出回波');
+  ok(snrAt(sim9, 120, 2) === null, '三公里半以内不出回波');
+
+  /* S11 自由关：现场放靶、清场、补弹、换武器 */
+  const s11 = LEVELS.find((l) => l.id === 's11');
+  const simF = new SIM.Sim(s11, {});
+  ok(simF.free === true, '自由关标记生效');
+  simF.running = true;
+  for (let i = 0; i < 40; i++) simF.step(0.05);
+  const before = simF.entities.length;
+  const e1 = simF.spawnEntity('raid');
+  ok(simF.entities.length === before + 1 && e1.sandbox === true, '演练台现场放一架');
+  ok(e1.id.charAt(0) === 'S', '沙盒目标用 S 前缀（' + e1.id + '）');
+  for (let i = 0; i < 240; i++) simF.step(0.05);
+  ok(e1.live === true, '放进去的目标会活起来');
+  simF.clearSandbox();
+  ok(simF.entities.every((e) => !e.sandbox), '清场清掉沙盒目标');
+  ok(simF.entities.length === before, '清场不误伤原目标');
+
+  simF.weapon.ammo = 0;
+  simF.reloadAmmo();
+  ok(simF.weapon.ammo === simF.weapon.ammo0, '补弹回满');
+  const gun = simF.makeWeapon({ kind: 'gun', rangeKm: 9, nearKm: 4, tFlight: 6, blastKm: 0.55, ammo: 4, reload: 5 });
+  ok(gun.kind === 'gun' && gun.tFlight === 6, '换武器：高炮参数生效');
+}
+
 console.log('\n' + (fails ? '共 ' + fails + ' 项失败' : '全部通过 ✔'));
 process.exit(fails ? 1 : 0);

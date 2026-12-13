@@ -49,6 +49,16 @@
     this.thrMax = level.thrMax != null ? level.thrMax : 16;
     this.clutterPerSweep = level.clutterPerSweep || 0;
     this.noiseAcc = 0;          /* 噪声斑随波束逐段生成的小数累加器 */
+    /* 杂波走廊：扇环里噪声更密、目标回波被吃掉一截（雨幕 / 地物） */
+    this.zones = (level.clutterZones || []).map(function (z) {
+      return { az0: z.az0, az1: z.az1, r0: z.r0, r1: z.r1,
+        mult: z.mult || 2.5, atten: z.atten != null ? z.atten : 7 };
+    });
+    /* 盲区：方位扇区里不出回波；blindKm 以内是顶空盲区 */
+    this.masks = (level.masks || []).map(function (m) { return { az0: m.az0, az1: m.az1 }; });
+    this.blindKm = level.blindKm || 0;
+    this.free = !!level.free;   /* 自由演练：不打分、不判终局 */
+    this.entitySeq = (level.targets || []).length;
 
     this.t = 0;                 /* sim 秒 */
     this.wallT = 0;             /* 墙钟秒（倍速累计） */
@@ -74,8 +84,17 @@
 
     /* 武器（只有"攻击关"才有）：炮位固定在原点，弹丸沿直线飞到装定的瞄准点。
        指挥仪不替你算提前量 —— 它只把"目标飞行时间里会走多远"画成箭头。 */
-    var wp = level.weapon;
-    this.weapon = wp ? {
+    this.weapon = this.makeWeapon(level.weapon);
+    this.lock = null;
+    this.samStats = { hold: 0, lostT: 0, lost: 0, breaks: 0, locked: 0, friendLock: 0 };
+
+    this.initEntities();
+  }
+
+  /* 武器对象：换武器（自由演练）时复用同一套构造 */
+  Sim.prototype.makeWeapon = function (wp) {
+    if (!wp) return null;
+    return {
       kind: wp.kind || 'gun',
       rangeKm: wp.rangeKm || 9,      /* 炮火界：目标进不来就不交火 */
       nearKm: wp.nearKm || 4,        /* 近界：压到这儿算突防 */
@@ -94,16 +113,25 @@
       maxInFlight: wp.channels || 1, /* 同时能制导几发 */
       slew: wp.slew || 5,            /* 天线随动速率（度/秒）：不转手轮也跟着目标慢慢挪 */
       speed: wp.speed || 0.45        /* 导弹平均速度（公里 / sim 秒） */
-    } : null;
+    };
+  };
 
-    /* 跟踪 / 照射通道：整台机器只有一条（真实的老式单目标跟踪器）。
-       锁上之后天线指向的就是"航迹外推出的方位"，不是目标的真方位 ——
-       外推会偏，所以操作员要拿照射手轮往回拧。 */
-    this.lock = null;
-    this.samStats = { hold: 0, lostT: 0, lost: 0, breaks: 0, locked: 0, friendLock: 0 };
+  /* 某点是否落在杂波带里 */
+  Sim.prototype.zoneAt = function (az, r) {
+    for (var i = 0; i < this.zones.length; i++) {
+      var z = this.zones[i];
+      if (az >= z.az0 && az <= z.az1 && r >= z.r0 && r <= z.r1) return z;
+    }
+    return null;
+  };
 
-    this.initEntities();
-  }
+  Sim.prototype.inMask = function (az) {
+    for (var i = 0; i < this.masks.length; i++) {
+      var m = this.masks[i];
+      if (az >= m.az0 && az <= m.az1) return m;
+    }
+    return null;
+  };
 
   Sim.prototype.initEntities = function () {
     var lv = this.level;
@@ -134,6 +162,50 @@
       ent.bx = ent.x; ent.by = ent.y;
       self.entities.push(ent);
     });
+  };
+
+  /* ------------------------------------------------------------ 自由演练 */
+  /* 现场放一架：方位、航路、速度都是随机的，从量程边上穿到对面 */
+  Sim.prototype.spawnEntity = function (kind, opts) {
+    opts = opts || {};
+    kind = kind || 'raid';
+    var az = opts.az != null ? opts.az : this.rng() * 360;
+    var r = Math.min(this.rangeKm * 0.94, Math.max(this.rangeKm * 0.6, opts.r || this.rangeKm * 0.88));
+    var a = az * D2R;
+    var x0 = r * Math.sin(a), y0 = r * Math.cos(a);
+    var endAz = wrap360(az + 180 + (this.rng() * 40 - 20));
+    var ea = endAz * D2R, er = this.rangeKm * 0.94;
+    var speed = opts.speed || (kind === 'decoy' ? 0.001 : 0.13 + this.rng() * 0.07);
+    var rcs = opts.rcs || (kind === 'decoy' ? 40 : kind === 'friend' ? 24 : 14 + this.rng() * 10);
+    var ent = {
+      id: 'S' + (++this.entitySeq),
+      kind: kind,
+      label: kind === 'decoy' ? '干扰源' : kind === 'friend' ? 'IFF 应答机' : '不明空中目标',
+      rcs: rcs, iff: kind === 'friend',
+      speed: speed, spawnT: this.t,
+      path: [{ x: x0, y: y0 }, { x: er * Math.sin(ea), y: er * Math.cos(ea) }],
+      wp: 0, x: x0, y: y0, bx: x0, by: y0, live: false, exited: false,
+      maneuver: null, dx: 1, dy: 0, firstBlipSweep: -1, acqSweep: -1,
+      sandbox: true
+    };
+    if (kind === 'decoy') ent.path = [{ x: x0, y: y0 }, { x: x0 + 0.4, y: y0 }];
+    this.entities.push(ent);
+    return ent;
+  };
+
+  Sim.prototype.clearSandbox = function () {
+    this.entities = this.entities.filter(function (e) { return !e.sandbox; });
+    var keep = {};
+    this.entities.forEach(function (e) { keep[e.id] = 1; });
+    this.tracks = this.tracks.filter(function (t) { return t.entId == null || keep[t.entId]; });
+    this.blips = this.blips.filter(function (b) { return !b.entId || keep[b.entId]; });
+    this.sweepBlips = this.sweepBlips.filter(function (b) { return !b.entId || keep[b.entId]; });
+  };
+
+  Sim.prototype.reloadAmmo = function () {
+    if (!this.weapon) return;
+    this.weapon.ammo = this.weapon.ammo0;
+    this.weapon.reloading = 0;
   };
 
   /* ---------------------------------------------------------------- 日志 */
@@ -193,19 +265,33 @@
     var n = Math.floor(this.noiseAcc);
     this.noiseAcc -= n;
     for (var i = 0; i < n; i++) {
-      var snr = -2 + this.rng() * 16;
-      if (snr < this.threshold) continue;
       var az = a0 + this.rng() * arc;
       var r = 1.5 + this.rng() * (this.rangeKm - 2);
-      var a = az * D2R;
-      this.noiseSeq = (this.noiseSeq || 0) + 1;
-      this.stats.noiseShown++;
-      this.blips.push({
-        id: 'N' + this.sweepIdx + '-' + this.noiseSeq,
-        kind: 'noise', entId: null, iff: false,
-        x: r * Math.sin(a), y: r * Math.cos(a), r: r, az: az,
-        snr: snr, born: this.sweepIdx
-      });
+      var z = this.zoneAt(az, r);
+      /* 杂波带里按倍数补点：一个基准点续出 mult-1 个，位置全在带内 */
+      var count = 1;
+      if (z) {
+        var want = Math.max(0, z.mult - 1);
+        count += Math.floor(want) + (this.rng() < (want - Math.floor(want)) ? 1 : 0);
+      }
+      for (var k = 0; k < count; k++) {
+        var saz = az, sr = r;
+        if (z && k > 0) {
+          saz = Math.min(a1, Math.max(a0, z.az0 + this.rng() * (z.az1 - z.az0)));
+          sr = z.r0 + this.rng() * (z.r1 - z.r0);
+        }
+        var snr = -2 + this.rng() * 16 + (z ? 5 : 0);
+        if (snr < this.threshold) continue;
+        var a = saz * D2R;
+        this.noiseSeq = (this.noiseSeq || 0) + 1;
+        this.stats.noiseShown++;
+        this.blips.push({
+          id: 'N' + this.sweepIdx + '-' + this.noiseSeq,
+          kind: 'noise', entId: null, iff: false,
+          x: sr * Math.sin(a), y: sr * Math.cos(a), r: sr, az: saz,
+          snr: snr, born: this.sweepIdx
+        });
+      }
     }
   };
 
@@ -262,13 +348,19 @@
     if (this.sweepBlips.some(function (b) { return b.entId === e.id; })) return;
     var r = Math.sqrt(e.x * e.x + e.y * e.y);
     if (r > this.rangeKm || r < 0.5) return;
+    var az = azOf(e.x, e.y);
+    /* 盲区：扇区遮蔽和目标越顶的空域都不出回波 */
+    if (this.blindKm > 0 && r < this.blindKm) { e.blinded = '顶空盲区'; return; }
+    if (this.inMask(az)) { e.blinded = '遮蔽扇区'; return; }
+    e.blinded = null;
     var scint = (this.rng() * 2 - 1) * 1.5;               /* 回波起伏 ±1.5 dB */
-    var snr = e.rcs - 20 * Math.log10(r / 10) + scint;
+    var z = this.zoneAt(az, r);
+    var snr = e.rcs - 20 * Math.log10(r / 10) + scint - (z ? z.atten : 0);
     if (snr < this.threshold) return;                     /* 低于门限：屏幕上什么都没有 */
     var blip = {
       id: 'B' + this.sweepIdx + '-' + Math.floor(this.rng() * 1e6),
       kind: 'target', entId: e.id, iff: e.iff,
-      x: e.x, y: e.y, r: r, az: azOf(e.x, e.y),
+      x: e.x, y: e.y, r: r, az: az,
       snr: snr, born: this.sweepIdx, t: this.t
     };
     this.blips.push(blip);

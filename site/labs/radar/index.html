@@ -37,13 +37,17 @@
     <div class="plate-sn">
       <span>值机号 0447</span>
       <div class="lvl-tabs" id="lvl-tabs" role="tablist" aria-label="关卡">
-        <button type="button" role="tab" class="lv-key is-on" data-lv="0" aria-selected="true">任务 1</button>
-        <button type="button" role="tab" class="lv-key" data-lv="1" aria-selected="false">任务 2</button>
-        <button type="button" role="tab" class="lv-key" data-lv="2" aria-selected="false">任务 3</button>
-        <button type="button" role="tab" class="lv-key" data-lv="3" aria-selected="false">任务 4</button>
-        <button type="button" role="tab" class="lv-key" data-lv="4" aria-selected="false">任务 5</button>
-        <button type="button" role="tab" class="lv-key" data-lv="5" aria-selected="false">任务 6</button>
-        <button type="button" role="tab" class="lv-key" data-lv="6" aria-selected="false">任务 7</button>
+        <button type="button" role="tab" class="lv-key is-on" data-lv="0" aria-selected="true" aria-label="任务 1">01</button>
+        <button type="button" role="tab" class="lv-key" data-lv="1" aria-selected="false" aria-label="任务 2">02</button>
+        <button type="button" role="tab" class="lv-key" data-lv="2" aria-selected="false" aria-label="任务 3">03</button>
+        <button type="button" role="tab" class="lv-key" data-lv="3" aria-selected="false" aria-label="任务 4">04</button>
+        <button type="button" role="tab" class="lv-key" data-lv="4" aria-selected="false" aria-label="任务 5">05</button>
+        <button type="button" role="tab" class="lv-key" data-lv="5" aria-selected="false" aria-label="任务 6">06</button>
+        <button type="button" role="tab" class="lv-key" data-lv="6" aria-selected="false" aria-label="任务 7">07</button>
+        <button type="button" role="tab" class="lv-key" data-lv="7" aria-selected="false" aria-label="任务 8">08</button>
+        <button type="button" role="tab" class="lv-key" data-lv="8" aria-selected="false" aria-label="任务 9">09</button>
+        <button type="button" role="tab" class="lv-key" data-lv="9" aria-selected="false" aria-label="任务 10">10</button>
+        <button type="button" role="tab" class="lv-key" data-lv="10" aria-selected="false" aria-label="任务 11">11</button>
       </div>
     </div>
   </header>
@@ -359,6 +363,16 @@
       <span class="tk-text" id="tk-text">波束已启动 —— 盯住那条会走直线的回波</span>
     </div>
 
+    <div class="sandbox" id="sandbox" hidden>
+      <span class="sb-k">演练台<em>SANDBOX</em></span>
+      <button type="button" class="sb-b" id="sb-raid"><b>放敌机</b><em>N</em></button>
+      <button type="button" class="sb-b" id="sb-friend"><b>放民航</b><em>M</em></button>
+      <button type="button" class="sb-b" id="sb-decoy"><b>放干扰</b><em>J</em></button>
+      <button type="button" class="sb-b" id="sb-clear"><b>清场</b><em>K</em></button>
+      <button type="button" class="sb-b" id="sb-ammo"><b>补弹</b><em>B</em></button>
+      <button type="button" class="sb-b" id="sb-weapon"><b>换武器</b><em>V</em></button>
+    </div>
+
     <div class="film">
       <span class="film-k">回放<em id="film-label">实时 · 第 000 圈</em></span>
       <div class="film-track" id="film-track" role="group" aria-label="每圈存一格，点一格回放"></div>
@@ -456,6 +470,7 @@
         <p><b>屏上有什么</b>　距离圈每格 10 公里；外环数字是方位，000 在正上（北）。亮线是波束，后面拖着的渐淡扇面是余辉。</p>
         <p><b>回波</b>　亮的绿点是目标回波，越亮越新（留三圈）；暗绿小点是噪声，下一圈就换地方；环形标记是友军应答。</p>
         <p><b>起批</b>　点一块回波就起一条航迹，之后每圈自动找最近的点跟上。余辉超过两圈的点批不了。</p>
+        <p><b>杂波带 / 盲区</b>　斜线扇环是雨幕：带里回波掉一截、雪花密；斜线扇区是山脊遮的盲区，三公里半以内越顶也不出回波。这两种地方只能靠航迹外推接着跟。</p>
       </div>
       <div>
         <p><b>判性</b>　航迹行里点 敌 / 友；有友军应答的航迹起批时自动判友。判错了可以重点。</p>
@@ -463,7 +478,7 @@
         <p><b>回放</b>　点底部胶片条回到任意一圈，画面冻结重画；点「回到实时」或按 Esc 恢复。</p>
         <p><b>开火</b>　判敌后等机器解出提前量，屏上箭头一亮就压红色击发钮（空格同效）。四发弹，装填五秒；右翼四格<b>弹位键</b>打一发按下去一格、<b>余弹窗</b>退一位。</p>
         <p><b>导弹</b>　有导弹的任务里，先点航迹锁定，机器再对着一片空域照射；屏上那道扇区就是天线此刻压住的方位。A / D 或左右箭头能手动拽，扇区跟不上目标、丢照超过三秒，这一发就废了；锁了友军也算白打。</p>
-        <p><b>键位</b>　空格 暂停 / 继续（有炮的任务里 = 击发，有导弹的任务里 = 发射），A / D 手控照射，R 重来，← → 逐圈，1–7 换任务，? 说明。</p>
+        <p><b>键位</b>　空格 暂停 / 继续（有炮的任务里 = 击发，有导弹的任务里 = 发射），A / D 手控照射，R 重来，← → 逐圈，1–9 / 0 / - 换任务，? 说明。自由关再加：N 敌机、M 民航、J 干扰、K 清场、B 补弹、V 换武器。</p>
       </div>
     </div>
     <p class="sheet-note">门限是这台机器上唯一真正要你做决定的东西：<b>抬高</b>屏面干净，但远端弱目标一起消失；<b>压低</b>看得远，噪声铺满屏。</p>

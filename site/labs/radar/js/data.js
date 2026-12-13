@@ -1,4 +1,4 @@
-/* ============================================================================
+﻿/* ============================================================================
  * 雷达哨兵 · 防空探测实验室 2D —— 关卡数据
  * data.js：世界怎么飞、门限怎么变、判据怎么算。
  *
@@ -281,6 +281,163 @@
           path: [[115, 13], [235, 12]]
         }
       ]
+    },
+    /* ---------------------------------------------------------------- S08
+       杂波走廊：东边一条雨幕。带里噪声密、目标回波掉七个分贝 ——
+       门限要么压低硬看，要么等目标出带。带里的雪花最容易起假航迹。 */
+    {
+      id: 's08',
+      code: 'S08',
+      title: '杂波走廊',
+      sub: 'CLUTTER BELT',
+      goal: '两条判敌，覆盖 70% 以上，虚警最多 2 次',
+      brief: '这一班东边压着一条雨幕。带里回波要掉七个分贝，噪声还密。目标进带以后得把门限压下去才看得见，出了带再抬回来 —— 抬晚了，带外的雪花就开始起航迹。三架里两架是敌机，一架民航。',
+      plain: '东南那片雨幕把回波吃了。压低门限，或者等它出带。',
+      how: [
+        '斜线扇环就是杂波带，带里回波虚、雪花密。',
+        '目标在带里压低门限，出了带记得抬回来。',
+        '带里起批容易把雪花当目标，虚警只容两次。'
+      ],
+      rangeKm: 36,
+      sweepRate: 45,
+      timeScale: 2,
+      clutterPerSweep: 18,
+      seed: 83,
+      defaultThr: 8,
+      thrMin: 0,
+      thrMax: 16,
+      clutterZones: [{ az0: 40, az1: 78, r0: 6, r1: 18, mult: 2.6, atten: 7 }],
+      goals: { coverage: 0.7, initWithin: 6, needFoe: true, maxFa: 2, keepFriendClean: true },
+      targets: [
+        /* 直接穿带：进带掉信号，出带才亮回来 */
+        {
+          id: 'RAID-30', kind: 'raid', rcs: 19, speed: 0.15, spawnT: 6,
+          path: [[58, 17], [62, 9], [96, 5], [130, 13]]
+        },
+        /* 贴带边飞，来回蹭 */
+        {
+          id: 'RAID-31', kind: 'raid', rcs: 16, speed: 0.17, spawnT: 26,
+          path: [[24, 28], [66, 24], [112, 18]]
+        },
+        /* 民航从带北边过 */
+        {
+          id: 'CIV-30', kind: 'friend', iff: true, rcs: 24, speed: 0.17, spawnT: 14,
+          path: [[124, 22], [88, 21], [46, 17]]
+        }
+      ]
+    },
+    /* ---------------------------------------------------------------- S09
+       低空盲区：东南山脊遮着一道扇区，三公里半以内越顶也不出回波。
+       航迹还在按原航路外推 —— 考验的是"别急着撤批"。 */
+    {
+      id: 's09',
+      code: 'S09',
+      title: '低空盲区',
+      sub: 'BLIND ARC',
+      goal: '覆盖 65% 以上，虚警最多 1 次，友机也要接上',
+      brief: '东南那道扇区被山脊遮住了，目标进去就在屏上消失；三公里半以内越顶的也一样。可航迹不会跟着消失，它还在按原来的航路往外推。别在盲区里撤批 —— 等它出来，第一圈就能接上。',
+      plain: '那道扇区是盲区，目标进去就没了。别急着撤批。',
+      how: [
+        '盲区里、三公里半以内都不出回波，屏上是空的。',
+        '航迹会照着原航路往外推，别在盲区里撤批。',
+        '目标出盲区第一圈就接上，覆盖就丢不了。'
+      ],
+      rangeKm: 40,
+      sweepRate: 45,
+      timeScale: 2,
+      clutterPerSweep: 16,
+      seed: 91,
+      defaultThr: 7,
+      thrMin: 0,
+      thrMax: 16,
+      masks: [{ az0: 48, az1: 72 }],
+      blindKm: 3.5,
+      goals: { coverage: 0.65, initWithin: 6, needFoe: true, maxFa: 1, keepFriendClean: true, friendCoverage: 0.55 },
+      targets: [
+        /* 斜穿盲区再出来 */
+        {
+          id: 'RAID-40', kind: 'raid', rcs: 18, speed: 0.16, spawnT: 6,
+          path: [[30, 34], [60, 20], [70, 9], [96, 6], [122, 20]]
+        },
+        /* 民航绕开盲区，但从远距离过 —— 也得接得上 */
+        {
+          id: 'CIV-40', kind: 'friend', iff: true, rcs: 22, speed: 0.16, spawnT: 16,
+          path: [[126, 30], [104, 26], [88, 24]]
+        }
+      ]
+    },
+    /* ---------------------------------------------------------------- S10
+       饱和攻击：四架一起进来，六发弹、两个通道。先打近的，别让它们压到近界。 */
+    {
+      id: 's10',
+      code: 'S10',
+      title: '饱和攻击',
+      sub: 'SATURATION',
+      goal: '击落 3 架，漏放最多 1 架',
+      brief: '四架几乎同时进来，只给你六发弹、两个通道、装填八秒。远界 16 公里，迎头放宽到 18 公里，近界 4 公里 —— 压进 4 公里就算漏放。先打近的，两发同时在飞的时候别慌，制导跟得上。东南还有一架民航。',
+      plain: '四架一起来，六发弹，自己排个先后。',
+      how: [
+        '先打离得近的，四公里以内就算漏放。',
+        '两个通道能同时挂两发，装填八秒。',
+        '民航别锁，锁一次就输。'
+      ],
+      rangeKm: 26,
+      sweepRate: 55,
+      timeScale: 2,
+      clutterPerSweep: 14,
+      seed: 101,
+      defaultThr: 6,
+      thrMin: 0,
+      thrMax: 16,
+      weapon: {
+        kind: 'sam', rangeKm: 16, headOnKm: 18, nearKm: 4,
+        tFlight: 12, blastKm: 0.42,
+        ammo: 6, reload: 8, channels: 2,
+        beamWidth: 4.5, breakTime: 2.2, slew: 5, speed: 0.5
+      },
+      goals: { kills: 3, leaked: 1, maxFa: 3, needFoe: true, sam: true, noFriendFire: true },
+      targets: [
+        { id: 'RAID-20', kind: 'raid', rcs: 16, speed: 0.17, spawnT: 4, path: [[20, 24], [150, 10]] },
+        { id: 'RAID-21', kind: 'raid', rcs: 14, speed: 0.19, spawnT: 9, path: [[100, 23], [250, 12]] },
+        { id: 'RAID-22', kind: 'raid', rcs: 18, speed: 0.155, spawnT: 16, path: [[200, 22], [40, 14]] },
+        { id: 'RAID-23', kind: 'raid', rcs: 15, speed: 0.18, spawnT: 24, path: [[300, 20], [60, 16]] },
+        { id: 'CIV-20', kind: 'friend', iff: true, rcs: 24, speed: 0.16, spawnT: 12, path: [[330, 18], [220, 15]] }
+      ]
+    },
+    /* ---------------------------------------------------------------- S11
+       自由演练：不判输赢。演练台现场放目标，随便试。 */
+    {
+      id: 's11',
+      code: 'S11',
+      title: '自由演练',
+      sub: 'SANDBOX',
+      free: true,
+      goal: '不判输赢，自己试',
+      brief: '这儿不打分。演练台能现场放敌机、民航、干扰源，也能清场、补弹；按 V 在高炮和导弹之间换，规则跟着换。门限旋钮、判敌、锁定、开火，都跟前面一样。飞进来的目标不会触发终局。',
+      plain: '这儿不打分。放几架，随便玩。',
+      how: [
+        '演练台：N 放敌机、M 放民航、J 放干扰。',
+        'K 清场，弹打光了就补弹。',
+        '按 V 换武器，高炮和导弹的规矩不一样。'
+      ],
+      rangeKm: 30,
+      sweepRate: 50,
+      timeScale: 2,
+      clutterPerSweep: 18,
+      seed: 111,
+      defaultThr: 7,
+      thrMin: 0,
+      thrMax: 16,
+      weapon: {
+        kind: 'sam', rangeKm: 18, headOnKm: 20, nearKm: 4,
+        tFlight: 10, blastKm: 0.5,
+        ammo: 4, reload: 6, channels: 2,
+        beamWidth: 5, breakTime: 3, slew: 6, speed: 0.5
+      },
+      goals: { maxFa: 999 },
+      targets: [
+        { id: 'RAID-50', kind: 'raid', rcs: 18, speed: 0.16, spawnT: 5, path: [[300, 26], [60, 20]] }
+      ]
     }
   ];
 
@@ -297,7 +454,18 @@
           if (p[0] < 0 || p[0] > 360) bad.push(l.id + '/' + t.id + ': 方位越界');
         });
       });
-      if (l.goals.coverage != null && (l.goals.coverage <= 0 || l.goals.coverage > 1)) bad.push(l.id + ': 覆盖率判据越界');
+      (l.clutterZones || []).forEach(function (z) {
+        if (!(z.az0 >= 0 && z.az1 <= 360 && z.az0 < z.az1)) bad.push(l.id + ': 杂波带方位越界');
+        if (!(z.r0 > 0 && z.r1 <= l.rangeKm && z.r0 < z.r1)) bad.push(l.id + ': 杂波带距离越界');
+        if (!(z.atten >= 0 && z.atten < 30)) bad.push(l.id + ': 杂波带衰减越界');
+      });
+      (l.masks || []).forEach(function (m) {
+        if (!(m.az0 >= 0 && m.az1 <= 360 && m.az0 < m.az1)) bad.push(l.id + ': 遮蔽扇区方位越界');
+      });
+      if (l.blindKm != null && !(l.blindKm >= 0 && l.blindKm < l.rangeKm)) bad.push(l.id + ': 顶空盲区越界');
+      if (!l.goals) l.goals = {};
+      if (l.free && l.weapon == null) bad.push(l.id + ': 自由关至少要有一种武器');
+      if (!l.free && l.goals.coverage != null && (l.goals.coverage <= 0 || l.goals.coverage > 1)) bad.push(l.id + ': 覆盖率判据越界');
       if (l.weapon) {
         var w = l.weapon;
         if (!(w.rangeKm > 0)) bad.push(l.id + ': 炮火界无效');
@@ -305,7 +473,7 @@
         if (!(w.tFlight > 0)) bad.push(l.id + ': 弹丸飞行时间无效');
         if (!(w.blastKm > 0)) bad.push(l.id + ': 爆炸半径无效');
         if (!(w.ammo > 0) || !(w.reload >= 0)) bad.push(l.id + ': 弹量/装填无效');
-        if (l.goals.kills == null && l.goals.coverage == null) bad.push(l.id + ': 攻击关缺 kills 判据');
+        if (!l.free && l.goals.kills == null && l.goals.coverage == null) bad.push(l.id + ': 攻击关缺 kills 判据');
       }
     });
     return bad;
@@ -314,3 +482,4 @@
   root.RADAR_LEVELS = LEVELS;
   root.RADAR_LEVELS_VALIDATE = validate;
 })(window);// probe
+

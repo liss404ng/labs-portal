@@ -142,6 +142,7 @@
     ctx.clearRect(0, 0, this.w, this.h);
     this.drawTube();
     this.drawGrid();
+    this.drawZones(sim);
     this.drawEngageRings(sim);
 
     if (sim.running || frozen) {
@@ -256,6 +257,96 @@
   };
 
   /* 波束与余辉 */
+  /* 杂波带 / 盲区：底图上的固定障碍，回波压在上面 */
+  Scope.prototype.drawZones = function (sim) {
+    var lv = (sim && sim.level) || {};
+    var zones = lv.clutterZones || [];
+    var masks = lv.masks || [];
+    var blindKm = lv.blindKm || 0;
+    if (!zones.length && !masks.length && !blindKm) return;
+    var ctx = this.ctx, self = this;
+    var MONO_F = MONO, SANS_F = SANS;
+
+    function sector(a0, a1, r0, r1) {
+      var step = 1.5, a, p, first = true;
+      ctx.beginPath();
+      for (a = a0; a <= a1 + 0.01; a += step) {
+        p = self.project(a, r1);
+        if (first) { ctx.moveTo(p.x, p.y); first = false; } else ctx.lineTo(p.x, p.y);
+      }
+      for (a = a1; a >= a0 - 0.01; a -= step) {
+        p = self.project(a, Math.max(0.4, r0));
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+    }
+
+    function hatch(alpha) {
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(150,225,160,' + alpha + ')';
+      ctx.lineWidth = 1;
+      for (var y = -self.h; y < self.h * 2; y += 9 * SCALE) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(self.w, y + self.w * 0.55);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /* 屏上小字：先垫一块暗底，压在斜线 hatch 上也读得清 */
+    function tag(text, x, y, alpha, size) {
+      ctx.font = (size * SCALE).toFixed(1) + 'px ' + SANS_F;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var tw = ctx.measureText(text).width;
+      var padX = 5 * SCALE, padY = 3 * SCALE;
+      ctx.fillStyle = 'rgba(5,11,6,.78)';
+      ctx.fillRect(x - tw / 2 - padX, y - size * SCALE / 2 - padY, tw + padX * 2, size * SCALE + padY * 2);
+      ctx.fillStyle = 'rgba(186,244,196,' + alpha + ')';
+      ctx.fillText(text, x, y);
+    }
+
+    zones.forEach(function (z) {
+      sector(z.az0, z.az1, z.r0, z.r1);
+      ctx.fillStyle = 'rgba(126,200,134,.07)';
+      ctx.fill();
+      hatch('.10');
+      sector(z.az0, z.az1, z.r0, z.r1);
+      ctx.strokeStyle = 'rgba(150,225,160,.26)';
+      ctx.setLineDash([3 * SCALE, 4 * SCALE]);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      var p = self.project((z.az0 + z.az1) / 2, z.r1);
+      tag('杂波带', p.x, p.y, .82, 8.5);
+    });
+
+    masks.forEach(function (m) {
+      sector(m.az0, m.az1, blindKm || 0.6, self.rangeKm);
+      ctx.fillStyle = 'rgba(0,0,0,.34)';
+      ctx.fill();
+      hatch('.13');
+      sector(m.az0, m.az1, blindKm || 0.6, self.rangeKm);
+      ctx.strokeStyle = 'rgba(150,230,165,.3)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      var p = self.project((m.az0 + m.az1) / 2, self.rangeKm * 0.58);
+      tag('盲区', p.x, p.y, .8, 9);
+    });
+
+    if (blindKm > 0) {
+      ctx.beginPath();
+      ctx.arc(self.cx, self.cy, Math.max(5, self.R * blindKm / self.rangeKm), 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(150,230,165,.34)';
+      ctx.setLineDash([2 * SCALE, 4 * SCALE]);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  };
+
   Scope.prototype.drawSweep = function (beamAz, intensity) {
     var ctx = this.ctx, cx = this.cx, cy = this.cy, R = this.R;
     var N = 32, step = 1.5;

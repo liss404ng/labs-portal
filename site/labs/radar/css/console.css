@@ -2184,3 +2184,48 @@ body.is-sam .mod-gun .st-line{ min-height: 0; }
   .brief-lead, .brief-how li{ font-size: 13px; }
   .sheet-brief h3{ font-size: 20px; }
 }
+
+/* ================================================================ 演练台（S11 自由关） */
+.sandbox{
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 5px 8px;
+  border: 1px dashed #2c3a28;
+  border-radius: 2px;
+  background: rgba(36,58,40,.16);
+  min-width: 0;
+}
+.sb-k{
+  display: grid; gap: 1px; flex: 0 0 auto;
+  padding-right: 8px; margin-right: 2px;
+  border-right: 1px solid #28331f;
+  font: 600 calc(8.5px * var(--fs))/1.1 var(--sans);
+  letter-spacing: .06em; color: var(--phos);
+}
+.sb-k em{
+  font: 500 calc(7px * var(--fs))/1 var(--mono); font-style: normal;
+  letter-spacing: .16em; color: var(--ink-4);
+}
+.sb-b{
+  display: inline-flex; align-items: baseline; gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid #1a2118; border-radius: 2px;
+  background: linear-gradient(180deg, #2b3226, #1c211a);
+  color: var(--ink-3);
+  font: 600 calc(9px * var(--fs))/1 var(--sans);
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+.sb-b em{ font: 600 calc(7.5px * var(--fs))/1 var(--mono); color: var(--ink-4); font-style: normal; }
+.sb-b:hover{ color: var(--phos); border-color: #3c5532; }
+.sb-b:active{ transform: translateY(1px); }
+
+/* 十一关后标签条要能换行，单格收窄 */
+.lvl-tabs, .lv-tabs{ flex-wrap: wrap; row-gap: 3px; }
+.lv-key{ padding: 5px 7px; min-width: 26px; text-align: center; letter-spacing: .08em; }
+
+/* 自由关：演练台挤进脚注同一行，别把胶片条顶出柜底 */
+body.is-free .foot{ grid-template-columns: auto minmax(0,1fr); gap: 14px; }
+body.is-free .ticker{ display: none; }
+body.is-free .sandbox{ flex-wrap: nowrap; padding: 4px 8px; }
+body.is-free .sb-b{ padding: 3px 6px; }
+body.is-free .film-k em{ white-space: nowrap; }
