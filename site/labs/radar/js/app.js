@@ -199,7 +199,7 @@
     var st4 = $('guide-step4');
     var gh = $('guide-h');
     if (st4) st4.hidden = !gunLv;
-    if (gh) gh.textContent = gunLv ? '你只需要做四件事' : '你只需要做三件事';
+    if (gh) gh.textContent = gunLv ? '三件事，再加一条' : '就三件事';
 
     Array.prototype.forEach.call(document.querySelectorAll('#lvl-tabs .lv-key'), function (b) {
       var on = +b.getAttribute('data-lv') === i;
