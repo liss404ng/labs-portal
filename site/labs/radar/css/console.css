@@ -2229,3 +2229,99 @@ body.is-free .ticker{ display: none; }
 body.is-free .sandbox{ flex-wrap: nowrap; padding: 4px 8px; }
 body.is-free .sb-b{ padding: 3px 6px; }
 body.is-free .film-k em{ white-space: nowrap; }
+
+/* ================================================================ 开篇：一九六二 · 击落 U-2 */
+
+/* 面板上常驻的一枚小红戳：随时能翻回开篇 */
+.plate-u2{
+  flex: none;
+  padding: 3px 8px 2px;
+  border: 1px solid #8c2a1c;
+  border-radius: 1px;
+  background: rgba(168,52,42,.10);
+  color: #d06a54;
+  font: 600 calc(8px * var(--fs))/1.1 var(--sans);
+  letter-spacing: .16em;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25);
+}
+.plate-u2::before{ content: "▸ "; letter-spacing: 0; }
+.plate-u2:hover{ color: #f0a08c; border-color: #b8422f; background: rgba(168,52,42,.2); }
+.plate-u2:active{ transform: translateY(1px); }
+.plate-u2:focus-visible{ outline: 2px solid var(--amber); outline-offset: 1px; }
+
+.sheet-u2{ width: min(800px, 100%); padding: 22px 26px 14px; max-height: min(90vh, 780px); }
+.sheet-u2 .u2-stamp{ transform: rotate(4deg); border-style: dashed; opacity: .7; }
+
+.u2-lead{
+  margin-bottom: 8px !important;
+  font: 400 calc(12px * var(--fs))/1.65 var(--sans) !important;
+  color: #2b2e24 !important;
+}
+.u2-lead b{ color: #8c2a1c; }
+
+/* 三格参数条：机型 / 我方 / 战果 */
+.u2-ledger{
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
+  margin: 10px 0 12px 26px;
+}
+.u2-cell{
+  display: grid; gap: 2px;
+  padding: 7px 10px 6px;
+  border: 1px solid rgba(0,0,0,.16);
+  border-top: 2px solid #a8342a;
+  background: rgba(255,255,255,.34);
+}
+.u2-cell em{
+  font: 600 calc(8px * var(--fs))/1 var(--mono); font-style: normal;
+  letter-spacing: .2em; color: #8c4a34;
+}
+.u2-cell b{ font: 600 calc(11px * var(--fs))/1.3 var(--sans); color: #26281f; }
+.u2-cell span{ font: 400 calc(9px * var(--fs))/1.3 var(--mono); color: #5d604c; }
+
+.u2-sub{
+  margin: 12px 0 7px 26px !important;
+  font: 600 calc(10.5px * var(--fs))/1.2 var(--sans) !important;
+  letter-spacing: .14em;
+  color: #8c4a34 !important;
+}
+.u2-sub::before{ content: "— "; }
+
+.u2-steps{ gap: 9px; margin-bottom: 8px; }
+.u2-steps li > div > b{ color: #8c2a1c; margin-bottom: 1px; }
+.u2-steps li p{ font-size: calc(11px * var(--fs)) !important; line-height: 1.65 !important; }
+
+/* 战果时间带 */
+.u2-tape{
+  display: flex; flex-wrap: wrap; gap: 5px;
+  margin: 0 0 2px 26px;
+}
+.u2-tape span{
+  display: inline-flex; align-items: baseline; gap: 5px;
+  padding: 3px 8px;
+  border: 1px dashed rgba(0,0,0,.28);
+  background: rgba(255,255,255,.3);
+  font: 400 calc(9.5px * var(--fs))/1 var(--sans);
+  color: #3a3d30;
+}
+.u2-tape em{
+  font: 600 calc(8.5px * var(--fs))/1 var(--mono); font-style: normal;
+  letter-spacing: .06em; color: #8c2a1c;
+}
+
+.u2-note{ margin-top: 10px !important; padding: 7px 10px; font-size: calc(11px * var(--fs)) !important; }
+.sheet-u2 .sheet-btns{ margin-top: 10px; }
+
+@media (max-width: 700px){
+  .sheet-u2{ padding: 20px 18px 16px; }
+  .sheet-u2 .u2-stamp{
+    position: static; display: inline-block;
+    margin: 0 0 8px 22px; transform: rotate(-4deg);
+    font-size: calc(9px * var(--fs));
+  }
+  .sheet-u2 .u2-lead, .sheet-u2 .u2-ledger, .sheet-u2 .u2-sub,
+  .sheet-u2 .u2-steps, .sheet-u2 .u2-tape, .sheet-u2 .u2-note{ margin-left: 22px !important; }
+  .u2-ledger{ grid-template-columns: 1fr; gap: 7px; }
+  .u2-lead{ font-size: 12px !important; }
+  .sheet-u2 .sheet-kicker{ letter-spacing: .1em; line-height: 1.5; }
+}

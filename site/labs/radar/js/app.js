@@ -74,11 +74,20 @@
     var lvQ = /[?&]lv=(\d+)/.exec(root.location.search);
     loadLevel(lvQ ? Math.min(+lvQ[1], LEVELS.length - 1) : 0, true);
     requestAnimationFrame(tick);
-    /* #skipguide：截图/预览用，直接跳过上手层 */
+    /* #skipguide：截图/预览用，直接跳过上手层（开篇一并跳过） */
     if (root.location.hash === '#skipguide') {
       try { root.localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {}
+      try { root.localStorage.setItem(U2_KEY, '1'); } catch (e) {}
     }
-    if (!guideSeen()) {
+    if (!u2Seen()) {
+      /* 头一次来：先看开篇那一仗，看完接手层，手层关掉才弹简报 */
+      showLayer('layer-u2');
+      if (S.briefOpen) {
+        S.briefOpen = false;
+        hideLayer('layer-brief');
+        S.briefPending = LEVELS[S.lv];
+      }
+    } else if (!guideSeen()) {
       showLayer('layer-guide');
       /* 头一次来：先看上手层，简报等上手层关掉再弹 */
       if (S.briefOpen) {
@@ -1102,6 +1111,15 @@
       b.addEventListener('click', function () { loadLevel(+b.getAttribute('data-lv')); });
     });
 
+    /* 开篇：U-2 那一仗。顶栏红戳随时能翻回去看 */
+    if ($('btn-u2')) $('btn-u2').addEventListener('click', function () { showLayer('layer-u2'); });
+    if ($('btn-u2-learn')) $('btn-u2-learn').addEventListener('click', function () {
+      /* 开篇里点「小课堂」：先合上开篇（算看过了，顺手把手层排上），
+         再把小课堂压在上面；关掉小课堂回到手层，手层关掉才轮到简报 */
+      hideLayer('layer-u2');
+      showLayer('layer-learn');
+    });
+
     /* 演练台 */
     [['sb-raid', 'raid'], ['sb-friend', 'friend'], ['sb-decoy', 'decoy']].forEach(function (p) {
       var b = $(p[0]);
@@ -1262,6 +1280,16 @@
       if (k === ' ' || k === 'Spacebar' || k === 'Enter' || k === 'Escape') {
         ev.preventDefault();
         closeBrief();
+      }
+      return;
+    }
+
+    /* 开篇那一页开着时，空格 / 回车 / Esc 都是「翻过去」 */
+    var u2L = $('layer-u2');
+    if (u2L && !u2L.hidden) {
+      if (k === ' ' || k === 'Spacebar' || k === 'Enter' || k === 'Escape') {
+        ev.preventDefault();
+        hideLayer('layer-u2');
       }
       return;
     }
@@ -1747,12 +1775,20 @@
   }
 
   var GUIDE_KEY = 'radar.sentinel.guide.v1';
+  var U2_KEY = 'radar.sentinel.u2.v1';
   function guideSeen() { try { return root.localStorage.getItem(GUIDE_KEY) === '1'; } catch (e) { return true; } }
   function markGuide() { try { root.localStorage.setItem(GUIDE_KEY, '1'); } catch (e) {} }
+  function u2Seen() { try { return root.localStorage.getItem(U2_KEY) === '1'; } catch (e) { return true; } }
+  function markU2() { try { root.localStorage.setItem(U2_KEY, '1'); } catch (e) {} }
   function showLayer(id) { $(id).hidden = false; }
   function hideLayer(id) {
     $(id).hidden = true;
     if (id === 'layer-guide') markGuide();
+    /* 开篇看完接上手层，上手层看完才轮到简报 */
+    if (id === 'layer-u2') {
+      markU2();
+      if (!guideSeen()) showLayer('layer-guide');
+    }
     /* 简报被上手层挡住时挂起，等屏上最后一层关掉再弹出来 */
     var p = S.briefPending;
     if (p && !document.querySelector('.layer:not([hidden])')) {
