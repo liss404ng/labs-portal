@@ -1070,3 +1070,15 @@ kbd{
   .iso .blink{ animation: none; }
   .iso .blink{ opacity: .8; }
 }
+
+/* 五张卡：宽屏一行五列，窄屏沿用上面的 3/2/1 列 */
+@media (min-width: 1181px){
+  .grid{ grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .card-top{ padding: 10px 12px; }
+  .card-body{ padding: 14px 12px 12px; }
+  .card h2{ font-size: 19px; }
+  .card-line{ font-size: 11.5px; }
+  .card-desc{ font-size: 11.5px; line-height: 1.75; }
+  .card-foot{ flex-wrap: wrap; padding: 10px 12px; }
+  .meta{ flex-wrap: wrap; row-gap: 4px; }
+}

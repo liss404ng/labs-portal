@@ -92,6 +92,25 @@
       href: 'labs/radar/',
       source: 'radar-lab-2d',
       art: 'radar'
+    },
+    {
+      id: 'black-relay',
+      no: '05',
+      kind: 'TACTICAL OPS',
+      title: 'SLG测试',
+      en: 'SLG TEST',
+      line: '雨幕、楼群与运河之间，四支小队夺回三处城市节点。',
+      desc: '冷战电子屏风格的等距战术小队原型：30×18 城市核心，四支协约小队对八名灰烬阵线武装人员。移动、射击、换弹、蹲姿、压制与士气，每一步都要在射界和掩体之间取舍。',
+      tags: ['等距战术', '小队指挥', '城市节点'],
+      levels: 1,
+      time: '约 20 分钟',
+      difficulty: '入门 → 进阶',
+      stamp: 'v0.5',
+      accent: '#4f7a5a',
+      accentSoft: 'rgba(79,122,90,.14)',
+      href: 'labs/black-relay/',
+      source: 'black-relay',
+      art: 'blackRelay'
     }
   ];
 });

@@ -1,4 +1,4 @@
-﻿/* ============================================================================
+/* ============================================================================
  * 互动实验室 · 线框物品图
  * Death Stranding 式装备扫描：等轴测线框 + 尺寸刻度 + 小字标注。
  * 全部用字符串拼 SVG，不依赖任何库；每张 420 宽，高度按场景给。
@@ -585,6 +585,75 @@
     return wrap(230, out);
   }
 
+  /* ------------------------------------------------------------ 场景五：SLG测试 */
+
+  function blackRelay() {
+    OX = 210;
+    OY = 150;
+    SC = 1;
+    var out = '';
+    var i;
+
+    out += ticks(24, 96, 190, 9);
+
+    /* 野战指挥终端：底座 + 顶面战术图 */
+    out += box3(0, 0, 0, 150, 90, 12, 's');
+    out += box3(0, 0, 12, 138, 78, 4, 's2');
+    out += poly3([[-64, -36], [64, -36], [64, 36], [-64, 36]], 16.2, 'plate', true);
+
+    /* 30×18 城市核心的等距网格 */
+    for (i = -64; i <= 64; i += 16) out += line3([i, -36, 16.4], [i, 36, 16.4], 'd');
+    for (i = -36; i <= 36; i += 12) out += line3([-64, i, 16.4], [64, i, 16.4], 'd');
+
+    /* 推进路线与城市节点 */
+    out += line3([-48, -24, 16.6], [-16, -12, 16.6], 'c');
+    out += line3([-16, -12, 16.6], [16, 12, 16.6], 'c');
+    out += line3([16, 12, 16.6], [48, 24, 16.6], 'c');
+    out += ring3(16, 12, 16.8, 8, 8, 'c');
+
+    /* 四支协约小队（青）与灰烬阵线（琥珀） */
+    var pips = [
+      [-48, -24, 'c'], [-32, -12, 'c'], [-16, -12, 'c'], [0, 0, 'c'],
+      [16, 12, 'a'], [32, 24, 'a'], [48, 24, 'a']
+    ];
+    for (i = 0; i < pips.length; i++) {
+      var p = proj(pips[i][0], pips[i][1], 17);
+      out += '<rect class="blink' + (pips[i][2] === 'a' ? ' amber' : '') +
+        '" x="' + r1(p[0] - 2) + '" y="' + r1(p[1] - 2) + '" width="4" height="4"/>';
+    }
+
+    /* 正面接口与状态灯 */
+    var fy = 45;
+    out += line3([-60, fy, 2], [60, fy, 2], 's');
+    out += line3([-60, fy, 9], [60, fy, 9], 's');
+    for (i = -48; i <= 48; i += 16) out += line3([i, fy, 4], [i, fy, 8], 'd');
+    for (i = -40; i <= 40; i += 20) {
+      var lp = proj(i, fy, 6);
+      out += '<rect class="blink' + (i === 0 ? ' amber' : '') +
+        '" x="' + r1(lp[0] - 1.5) + '" y="' + r1(lp[1] - 1.5) + '" width="3" height="3"/>';
+    }
+
+    /* 后方中继桅杆与信号环 */
+    var mx = 80, my = -55, mz = 78;
+    out += box3(mx, my, 0, 18, 18, 8, 's2');
+    out += line3([mx, my, 8], [mx, my, mz], 's2');
+    out += line3([mx - 8, my, 60], [mx + 8, my, 60], 's');
+    out += line3([mx, my - 8, 60], [mx, my + 8, 60], 's');
+    out += ring3(mx, my, mz, 14, 14, 'c');
+    out += ring3(mx, my, mz, 26, 26, 'd');
+    out += ring3(mx, my, mz, 38, 38, 'd');
+    out += line3([60, 30, 4], [mx - 8, my + 8, 8], 'd');
+
+    out += text(12, 24, 'TACTICAL NET / RELAY 05');
+    out += text(12, 36, 'CLASS 05 · FIELD', 't3');
+    out += text(408, 24, 'REF. 05', 't2', 'end');
+    out += text(408, 36, 'LINK 07', 't', 'end');
+    out += text(12, 226, 'GRID 30 × 18 / 4 SQUADS', 't3');
+    out += text(408, 226, 'SIGNAL 98%', 't2', 'end');
+
+    return wrap(230, out);
+  }
+
   root.LAB_ANIM = { start: startAnim };
 
   root.LAB_ART = {
@@ -592,6 +661,7 @@
     robot: robot,
     swarm: swarm,
     container: container,
-    radar: radar
+    radar: radar,
+    blackRelay: blackRelay
   };
 })(typeof window !== 'undefined' ? window : this);
